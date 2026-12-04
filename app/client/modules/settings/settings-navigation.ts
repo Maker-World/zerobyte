@@ -1,0 +1,228 @@
+import { type TranslationKey } from "~/client/lib/i18n";
+import { redirect } from "@tanstack/react-router";
+import {
+	ArchiveRestore,
+	Building2,
+	KeyRound,
+	Lock,
+	LogIn,
+	type LucideIcon,
+	MailCheck,
+	MonitorCog,
+	ShieldCheck,
+	SlidersHorizontal,
+	User,
+	UserCog,
+	Users,
+} from "lucide-react";
+import type { Permission, RuntimeFeature } from "~/lib/permission-policy";
+
+export type SettingsAccess = {
+	can: (permission: Permission) => boolean;
+	hasRuntimeFeature: (feature: RuntimeFeature) => boolean;
+};
+
+export type SettingsGroupId = "account" | "organization" | "instance";
+
+type SettingsPageDefinition = {
+	id: string;
+	group: SettingsGroupId;
+	title: TranslationKey;
+	to: string;
+	icon: LucideIcon;
+	isVisible: (access: SettingsAccess) => boolean;
+};
+
+// The desktop runtime has a single implicit user, so there is no profile or sign-in to manage.
+const hasSignIn = (access: SettingsAccess) => access.hasRuntimeFeature("passwordAuthentication");
+
+const settingsPages = [
+	{
+		id: "profile",
+		group: "account",
+		title: "releaseUi.settingsNavigation.profile",
+		to: "/settings/profile",
+		icon: User,
+		isVisible: hasSignIn,
+	},
+	{
+		id: "preferences",
+		group: "account",
+		title: "releaseUi.settingsNavigation.preferences",
+		to: "/settings/preferences",
+		icon: SlidersHorizontal,
+		isVisible: () => true,
+	},
+	{
+		id: "security",
+		group: "account",
+		title: "releaseUi.settingsNavigation.security",
+		to: "/settings/security",
+		icon: ShieldCheck,
+		isVisible: hasSignIn,
+	},
+	{
+		id: "apiKeys",
+		group: "account",
+		title: "releaseUi.apiKeys.apiKeys",
+		to: "/settings/api-keys",
+		icon: KeyRound,
+		isVisible: (access) => access.hasRuntimeFeature("apiKeys"),
+	},
+	{
+		id: "invitations",
+		group: "account",
+		title: "releaseUi.orgInvitationsSection.invitations",
+		to: "/settings/invitations",
+		icon: MailCheck,
+		isVisible: (access) => access.hasRuntimeFeature("ssoManagement"),
+	},
+	{
+		id: "organizationGeneral",
+		group: "organization",
+		title: "releaseUi.settingsNavigation.general",
+		to: "/settings/organization/general",
+		icon: Building2,
+		isVisible: (access) => access.can("organizationSettings.view"),
+	},
+	{
+		id: "organizationMembers",
+		group: "organization",
+		title: "settings.settings.members",
+		to: "/settings/organization/members",
+		icon: Users,
+		isVisible: (access) => access.can("organizationMembers.manage"),
+	},
+	{
+		id: "organizationSso",
+		group: "organization",
+		title: "releaseUi.ssoAccountLinkSection.singleSignOn",
+		to: "/settings/organization/sso",
+		icon: LogIn,
+		isVisible: (access) => access.can("sso.manage"),
+	},
+	{
+		id: "organizationMachines",
+		group: "organization",
+		title: "settings.machinesSection.machines",
+		to: "/settings/organization/machines",
+		icon: MonitorCog,
+		isVisible: (access) => access.can("agents.manage") && access.hasRuntimeFeature("remoteAgents"),
+	},
+	{
+		id: "organizationRecovery",
+		group: "organization",
+		title: "releaseUi.settingsNavigation.recoveryExport",
+		to: "/settings/organization/recovery",
+		icon: ArchiveRestore,
+		isVisible: (access) => access.can("recoveryKey.download"),
+	},
+	{
+		id: "instanceUsers",
+		group: "instance",
+		title: "releaseUi.instanceUsers.users",
+		to: "/settings/instance/users",
+		icon: UserCog,
+		isVisible: (access) => access.can("instanceUsers.manage"),
+	},
+	{
+		id: "instanceAuthentication",
+		group: "instance",
+		title: "releaseUi.settingsNavigation.authentication",
+		to: "/settings/instance/authentication",
+		icon: Lock,
+		isVisible: (access) => access.can("registration.manage") || access.can("passwordLogin.manage"),
+	},
+] as const satisfies readonly SettingsPageDefinition[];
+
+export type SettingsPage = (typeof settingsPages)[number];
+type SettingsPageId = SettingsPage["id"];
+
+const settingsGroupTitles: Record<SettingsGroupId, TranslationKey> = {
+	account: "releaseUi.settingsNavigation.account",
+	organization: "releaseUi.settingsNavigation.organization",
+	instance: "releaseUi.settingsNavigation.instance",
+};
+
+type AccessSource = {
+	permissions: Record<Permission, boolean>;
+	features: Record<RuntimeFeature, boolean>;
+};
+
+export function createSettingsAccess(source: AccessSource): SettingsAccess {
+	return {
+		can: (permission) => source.permissions[permission],
+		hasRuntimeFeature: (feature) => source.features[feature],
+	};
+}
+
+function getSettingsPage(id: SettingsPageId) {
+	const page = settingsPages.find((candidate) => candidate.id === id);
+	if (!page) {
+		throw new Error(`Unknown settings page: ${id}`);
+	}
+
+	return page;
+}
+
+export function isSettingsPageVisible(id: SettingsPageId, access: SettingsAccess) {
+	return getSettingsPage(id).isVisible(access);
+}
+
+export function getVisibleSettingsGroups(access: SettingsAccess) {
+	const groupIds = Object.keys(settingsGroupTitles) as SettingsGroupId[];
+	const groups = groupIds.map((id) => ({
+		id,
+		title: settingsGroupTitles[id],
+		pages: settingsPages.filter((page) => page.group === id && page.isVisible(access)),
+	}));
+
+	return groups.filter((group) => group.pages.length > 0);
+}
+
+export function getDefaultSettingsPage(access: SettingsAccess, group?: SettingsGroupId): SettingsPage {
+	const visiblePages = settingsPages.filter((page) => page.isVisible(access));
+	const pageInGroup = visiblePages.find((page) => page.group === group);
+	const fallback = visiblePages[0] ?? getSettingsPage("preferences");
+
+	return pageInGroup ?? fallback;
+}
+
+/** Sub-pages such as `/settings/organization/machines/connect` belong to the page they extend. */
+export function findSettingsPageByPath(pathname: string): SettingsPage | undefined {
+	return settingsPages.find((page) => pathname === page.to || pathname.startsWith(`${page.to}/`));
+}
+
+type LegacySettingsLocation = {
+	scope?: unknown;
+	tab?: unknown;
+	hash?: string;
+};
+
+const legacyHashPages: Record<string, SettingsPageId> = {
+	machines: "organizationMachines",
+	"recovery-key": "organizationRecovery",
+};
+
+/** Maps the retired `/settings?scope=…#anchor` URLs onto the page that now owns that content. */
+export function resolveLegacySettingsPage(location: LegacySettingsLocation, access: SettingsAccess): SettingsPage {
+	const hashPageId = legacyHashPages[location.hash ?? ""];
+	if (hashPageId && isSettingsPageVisible(hashPageId, access)) {
+		return getSettingsPage(hashPageId);
+	}
+
+	if (location.scope === "organization" || location.tab === "organization") {
+		return getDefaultSettingsPage(access, "organization");
+	}
+	if (location.scope === "instance") {
+		return getDefaultSettingsPage(access, "instance");
+	}
+
+	return getDefaultSettingsPage(access);
+}
+
+export function requireSettingsPage(source: AccessSource, id: SettingsPageId) {
+	if (!isSettingsPageVisible(id, createSettingsAccess(source))) {
+		throw redirect({ to: "/settings", replace: true });
+	}
+}

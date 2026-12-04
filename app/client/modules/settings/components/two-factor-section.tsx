@@ -1,11 +1,11 @@
+import { useTranslation } from "~/client/lib/i18n";
 import { useState } from "react";
-import { Shield } from "lucide-react";
 import { Button } from "~/client/components/ui/button";
-import { CardContent, CardDescription, CardTitle } from "~/client/components/ui/card";
+import { Badge } from "~/client/components/ui/badge";
 import { TwoFactorSetupDialog } from "./two-factor-setup-dialog";
 import { TwoFactorDisableDialog } from "./two-factor-disable-dialog";
 import { BackupCodesDialog } from "./backup-codes-dialog";
-import { useTranslation } from "~/client/lib/i18n";
+import { SettingRow, SettingsSection } from "./settings-layout";
 
 type TwoFactorSectionProps = {
 	twoFactorEnabled?: boolean | null;
@@ -23,46 +23,40 @@ export const TwoFactorSection = ({ twoFactorEnabled }: TwoFactorSectionProps) =>
 
 	return (
 		<>
-			<div className="border-t border-border/50 bg-card-header p-6">
-				<CardTitle className="flex items-center gap-2">
-					<Shield className="size-5" />
-					{t("auth.twoFactorTitle")}
-				</CardTitle>
-				<CardDescription className="mt-1.5">{t("settings.twoFactorSection.addAnExtraLayer")}</CardDescription>
-			</div>
-			<CardContent className="p-6 space-y-4">
-				<div className="flex items-center justify-between">
-					<div className="space-y-1">
-						<p className="text-sm font-medium">
-							{t("settings.twoFactorSection.status")}
-							{twoFactorEnabled ? (
-								<span className="text-success">{t("settings.twoFactorSection.enabled")}</span>
-							) : (
-								<span className="text-muted-foreground">{t("status.disabled")}</span>
-							)}
-						</p>
-						<p className="text-xs text-muted-foreground max-w-xl">
-							{t("settings.twoFactorSection.twoFactorAuthenticationAdds")}
-						</p>
-					</div>
-					<div className="flex gap-2">
-						{!twoFactorEnabled ? (
+			<SettingsSection
+				title={t("releaseUi.twoFactorSection.twoFactorAuthentication")}
+				description={t("releaseUi.twoFactorSection.requireACodeFromYour")}
+			>
+				<SettingRow
+					label={t("releaseUi.twoFactorSection.authenticatorApp")}
+					description={t("releaseUi.twoFactorSection.backupCodesLetYouSign")}
+				>
+					<div className="flex flex-wrap items-center gap-3">
+						{twoFactorEnabled && (
+							<Badge variant="outline" className="border-success/40 text-success">
+								{t("settings.twoFactorSection.enabled")}
+							</Badge>
+						)}
+						{!twoFactorEnabled && <Badge variant="secondary">{t("status.disabled")}</Badge>}
+
+						{!twoFactorEnabled && (
 							<Button onClick={() => setSetupDialogOpen(true)}>
 								{t("settings.twoFactorSection.enable2fa")}
 							</Button>
-						) : (
-							<div className="ml-2 flex flex-col @xl:flex-row gap-2">
+						)}
+						{twoFactorEnabled && (
+							<>
 								<Button variant="outline" onClick={() => setBackupCodesDialogOpen(true)}>
 									{t("settings.backupCodesDialog.backupCodes")}
 								</Button>
 								<Button variant="destructive" onClick={() => setDisableDialogOpen(true)}>
 									{t("settings.twoFactorDisableDialog.disable2fa")}
 								</Button>
-							</div>
+							</>
 						)}
 					</div>
-				</div>
-			</CardContent>
+				</SettingRow>
+			</SettingsSection>
 
 			<TwoFactorSetupDialog open={setupDialogOpen} onOpenChange={setSetupDialogOpen} onSuccess={handleSuccess} />
 

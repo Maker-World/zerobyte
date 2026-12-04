@@ -1,38 +1,163 @@
+import { useTranslation, type TranslationKey } from "~/client/lib/i18n";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Loader2, MonitorCog } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight, Check, CheckCircle2, ChevronRight, Loader2, TriangleAlert, XCircle } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
 	createRemoteAgentMutation,
 	listAgentsOptions,
 	rotateRemoteAgentTokenMutation,
 } from "~/client/api-client/@tanstack/react-query.gen";
 import type { CreateRemoteAgentResponse, ListAgentsResponse } from "~/client/api-client/types.gen";
-import { Alert, AlertDescription, AlertTitle } from "~/client/components/ui/alert";
+import { Alert, AlertAction, AlertContent, AlertDescription, AlertTitle } from "~/client/components/ui/alert";
 import { Button } from "~/client/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/client/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "~/client/components/ui/card";
+import { cn } from "~/client/lib/utils";
 import { getMachineDisplayName } from "~/lib/machine-name";
-import { CreateMachineForm, DeploymentInstructions } from "../components/machine-setup-forms";
 import { MachineConnectionSuccess } from "../components/machine-connection-success";
-import { useTranslation } from "~/client/lib/i18n";
+import { machinesLink } from "../components/machine-links";
+import { MachineNotice, type MachineNoticeTone } from "../components/machine-notice";
+import { CreateMachineForm, DeploymentInstructions } from "../components/machine-setup-forms";
+import { getMachinePresence } from "../components/machine-status-indicator";
 
 type Agent = ListAgentsResponse[number];
 type Enrollment = Pick<Agent, "id" | "credentialVersion" | "name"> & { issuedAt: number };
+type ConnectionState = "waiting" | "connecting" | "degraded" | "stopped" | "expired" | "invalid";
 
-const steps = ["Name your machine", "Connect", "Connected"];
+const formatCountdown = (milliseconds: number) => {
+	const seconds = Math.max(0, Math.ceil(milliseconds / 1_000));
+	const minutes = Math.floor(seconds / 60);
 
-export function MachineSetupPage({ agentId }: { agentId?: string }) {
+	return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+};
+
+function SetupSteps({ steps, current }: { steps: string[]; current: number }) {
 	const { t } = useTranslation();
-	const navigate = useNavigate();
+	const lastIndex = steps.length - 1;
+
+	return (
+		<>
+			<p className="text-sm text-muted-foreground sm:hidden" aria-hidden="true">
+				{t("releaseUi.machineSetup.stepProgress", { step: current + 1, total: steps.length })}
+				{" · "}
+				<span className="font-medium text-foreground">{steps[current]}</span>
+			</p>
+			<ol
+				aria-label={t("releaseUi.machineSetup.setupProgress")}
+				className="flex items-center gap-2 text-sm text-muted-foreground max-sm:sr-only"
+			>
+				{steps.map((step, index) => {
+					const active = index === current;
+					// Reaching the last step means the whole flow is finished, not that it is in progress.
+					const done = index < current || (active && index === lastIndex);
+
+					return (
+						<li
+							key={step}
+							aria-current={active ? "step" : undefined}
+							className={cn("flex items-center gap-2", { "font-medium text-foreground": active })}
+						>
+							<span
+								className={cn(
+									"flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-medium tabular-nums",
+									done && "border-success/40 bg-success/10 text-success",
+									active && !done && "border-muted-foreground",
+								)}
+								aria-hidden="true"
+							>
+								{done ? <Check className="size-3" strokeWidth={3} /> : index + 1}
+							</span>
+							{step}
+							{done && <span className="sr-only">{t("releaseUi.machineSetup.completed")}</span>}
+							{index < lastIndex && (
+								<ChevronRight className="size-3.5 text-muted-foreground/60" aria-hidden="true" />
+							)}
+						</li>
+					);
+				})}
+			</ol>
+		</>
+	);
+}
+
+const connectionStates: Record<
+	ConnectionState,
+	{ tone: MachineNoticeTone; title: TranslationKey; description?: TranslationKey }
+> = {
+	waiting: { tone: "info", title: "releaseUi.machineSetup.waitingForConnection" },
+	connecting: { tone: "info", title: "releaseUi.machineSetup.connecting" },
+	degraded: {
+		tone: "warning",
+		title: "releaseUi.machineSetup.couldNotFinishConnecting",
+		description: "releaseUi.machineSetup.checkTheSetupOnYour",
+	},
+	stopped: {
+		tone: "warning",
+		title: "releaseUi.machineSetup.wentOffline",
+		description: "releaseUi.machineSetup.theCodeWasAcceptedBut",
+	},
+	expired: {
+		tone: "error",
+		title: "releaseUi.machineSetup.codeExpired",
+		description: "settings.machineSetup.getAFreshCode",
+	},
+	invalid: {
+		tone: "error",
+		title: "releaseUi.machineSetup.codeInvalid",
+		description: "settings.machineSetup.theMachineWasRemoved",
+	},
+};
+
+const toneIcons: Record<MachineNoticeTone, ReactNode> = {
+	info: <Loader2 className="animate-spin" />,
+	warning: <TriangleAlert />,
+	error: <XCircle />,
+	success: <CheckCircle2 />,
+};
+
+function SetupFooter({ children }: { children: ReactNode }) {
+	return <div className="flex justify-end gap-2 border-t pt-4">{children}</div>;
+}
+
+function BackToMachines() {
+	const { t } = useTranslation();
+	return (
+		<Button asChild variant="secondary">
+			<Link {...machinesLink}>{t("settings.machineSetup.backToMachines")}</Link>
+		</Button>
+	);
+}
+
+function MachineUnavailable() {
+	const { t } = useTranslation();
+	return (
+		<>
+			<Alert variant="destructive">
+				<AlertTitle>{t("settings.machineSetup.machineUnavailable")}</AlertTitle>
+				<AlertDescription>{t("settings.machineSetup.thisMachineNoLonger")}</AlertDescription>
+			</Alert>
+			<SetupFooter>
+				<BackToMachines />
+			</SetupFooter>
+		</>
+	);
+}
+
+export function MachineSetupPage({ agentId, organizationId }: { agentId?: string; organizationId: string }) {
+	const { t } = useTranslation();
 	const [targetId, setTargetId] = useState(agentId);
 	const [credential, setCredential] = useState<CreateRemoteAgentResponse | null>(null);
 	const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
 	const [connected, setConnected] = useState<Agent | null>(null);
 	const [now, setNow] = useState(Date.now);
 
+	// Keep polling after success so folders shared with `zerobyte-agent folders add` show up live.
+	let refetchInterval: number | false = false;
+	if (targetId) refetchInterval = connected ? 5_000 : 2_000;
+
 	const agentsQuery = useQuery({
-		...listAgentsOptions(),
-		refetchInterval: targetId && !connected ? 2_000 : false,
+		...listAgentsOptions({ query: { expectedOrganizationId: organizationId } }),
+		refetchInterval,
 		refetchIntervalInBackground: false,
 	});
 
@@ -97,8 +222,6 @@ export function MachineSetupPage({ agentId }: { agentId?: string }) {
 		setEnrollment(null);
 	}
 
-	const backToMachines = () =>
-		void navigate({ to: "/settings", search: { scope: "organization" }, hash: "machines" });
 	const replaceCode = () => {
 		setCredential(null);
 		setEnrollment(null);
@@ -115,167 +238,202 @@ export function MachineSetupPage({ agentId }: { agentId?: string }) {
 		((!target && agentsQuery.dataUpdatedAt >= enrollment.issuedAt) || target?.revokedAt != null || replaced);
 	const canDeploy = credential && !expired && !unavailable;
 	const machineName = getMachineDisplayName(connected?.name ?? enrollment?.name ?? target?.name ?? "");
+	// Keep the snapshot through failed refreshes, but not once a successful refresh no longer lists the machine.
+	const removed = !!connected && hasFreshStatus && !target;
+	const connectedAgent = connected && !removed ? (target ?? connected) : null;
+	const finishingSetup = !!target && getMachinePresence(target) === "pending";
+
+	let stepperIndex = 0;
+	if (credential) stepperIndex = 1;
+	if (connected) stepperIndex = 2;
+
+	let connectionState: ConnectionState = "waiting";
+	if (consumed && target?.status === "connecting") connectionState = "connecting";
+	if (target?.status === "degraded") connectionState = "degraded";
+	if (consumed && target?.status === "offline") connectionState = "stopped";
+	if (unavailable) connectionState = "invalid";
+	if (expired) connectionState = "expired";
 
 	let title = t("settings.machineSetup.connectMachine");
-	if (currentStep === 1) title = t("settings.machineSetup.reconnectYourMachine");
-	if (currentStep === 1 && (target || enrollment)) title = t("settings.machineSetup.connectNamed", { machineName });
-	if (connected) title = t("settings.machineSetup.connectionSuccessful");
+	if (currentStep === 1) {
+		title = target
+			? t("releaseUi.machineSetup.reconnect", { name: machineName })
+			: t("settings.machineSetup.reconnectMachine");
+		if (finishingSetup) title = t("releaseUi.machineSetup.finishSettingUp", { name: machineName });
+	}
+	if (credential) title = t("releaseUi.machineSetup.connect", { name: machineName });
+	if (connected)
+		title = removed
+			? t("releaseUi.machineSetup.wasRemoved", { name: machineName })
+			: t("releaseUi.machineSetup.isConnected", { name: machineName });
+
+	const state = connectionStates[connectionState];
+
+	let statusAction: ReactNode = null;
+	if (credential && !expired && !unavailable) {
+		statusAction = (
+			<span role="timer" className="text-xs whitespace-nowrap text-muted-foreground">
+				Code expires in{" "}
+				<span className="text-foreground tabular-nums">{formatCountdown(credential.expiresAt - now)}</span>
+			</span>
+		);
+	} else if (expired && target) {
+		statusAction = (
+			<Button
+				variant="primary"
+				size="sm"
+				loading={rotateCredential.isPending}
+				onClick={() => rotateCredential.mutate({ path: { agentId: target.id } })}
+			>
+				{t("releaseUi.machineSetup.getANewCode")}
+			</Button>
+		);
+	} else if (unavailable && target) {
+		statusAction = (
+			<Button variant="outline" size="sm" onClick={replaceCode}>
+				{t("settings.machineSetup.reconnectMachine")}
+			</Button>
+		);
+	}
 
 	return (
-		<div className="container mx-auto space-y-6">
+		<div className="mx-auto w-full max-w-5xl space-y-6">
 			<Card>
-				<CardHeader>
-					<div className="flex items-center gap-3">
-						<div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10">
-							<MonitorCog className="w-5 h-5 text-primary" aria-hidden="true" />
-						</div>
-						<CardTitle>
-							<h1 ref={headingRef} tabIndex={-1} className="outline-none">
-								{title}
-							</h1>
-						</CardTitle>
-					</div>
-					<CardDescription>
-						{t("settings.machineSetup.stepOf", {
-							value: currentStep + 1,
-							length: steps.length,
-							value2: steps[currentStep],
-						})}
-					</CardDescription>
+				<CardHeader className="gap-3">
+					<CardTitle className="min-w-0">
+						<h1
+							ref={headingRef}
+							tabIndex={-1}
+							className="text-balance outline-none [overflow-wrap:anywhere]"
+						>
+							{title}
+						</h1>
+					</CardTitle>
+					<SetupSteps
+						steps={[
+							t(agentId ? "releaseUi.machineSetup.confirm" : "common.name"),
+							t("releaseUi.machineSetup.installAgent"),
+							t("releaseUi.machineSetup.connected"),
+						]}
+						current={stepperIndex}
+					/>
 				</CardHeader>
+
 				<CardContent className="min-w-0 space-y-6">
 					{currentStep === 0 && (
 						<CreateMachineForm
 							pending={createAgent.isPending}
 							failed={createAgent.isError}
 							onCreate={(name) => createAgent.mutate({ body: { name } })}
-							onCancel={backToMachines}
 						/>
 					)}
 
-					{currentStep === 1 && (
+					{currentStep === 1 && agentsQuery.isError && (
+						<Alert variant="destructive">
+							<AlertContent>
+								<AlertTitle>{t("settings.machineSetup.couldNotCheckThe")}</AlertTitle>
+								<AlertDescription>{t("settings.machineSetup.checkYourConnectionTo")}</AlertDescription>
+							</AlertContent>
+							<AlertAction>
+								<Button
+									variant="outline"
+									size="sm"
+									onClick={() => void agentsQuery.refetch()}
+									loading={agentsQuery.isFetching}
+								>
+									{t("settings.machineSetup.retryConnectionCheck")}
+								</Button>
+							</AlertAction>
+						</Alert>
+					)}
+
+					{currentStep === 1 && !credential && (
 						<>
-							{agentsQuery.isError && (
-								<Alert variant="destructive">
-									<AlertTitle>{t("settings.machineSetup.couldNotCheckThe")}</AlertTitle>
-									<AlertDescription>
-										{t("settings.machineSetup.checkYourConnectionTo")}
-									</AlertDescription>
-									<Button
-										variant="outline"
-										className="mt-3"
-										onClick={() => void agentsQuery.refetch()}
-										loading={agentsQuery.isFetching}
-									>
-										{t("settings.machineSetup.retryConnectionCheck")}
-									</Button>
-								</Alert>
+							{agentsQuery.isPending && (
+								<output className="block text-sm text-muted-foreground">
+									{t("settings.machineSetup.loadingMachine")}
+								</output>
 							)}
 
-							{!credential && (
+							{hasFreshStatus && !target && <MachineUnavailable />}
+
+							{target && (
 								<>
-									{agentsQuery.isPending && (
-										<output className="block text-sm text-muted-foreground">
-											{t("settings.machineSetup.loadingMachine")}
-										</output>
-									)}
-									{hasFreshStatus && !target && (
-										<Alert variant="destructive">
-											<AlertTitle>{t("settings.machineSetup.machineUnavailable")}</AlertTitle>
+									{finishingSetup ? (
+										<Alert variant="info">
+											<AlertTitle>
+												{t("releaseUi.machineSetup.hasNotConnected", { name: machineName })}
+											</AlertTitle>
 											<AlertDescription>
-												{t("settings.machineSetup.thisMachineNoLonger")}
+												{t("releaseUi.machineSetup.getANewConnectionCode")}
+											</AlertDescription>
+										</Alert>
+									) : (
+										<Alert variant="warning">
+											<AlertTitle>
+												{t("releaseUi.machineSetup.reconnectingDisconnects", {
+													name: machineName,
+												})}
+											</AlertTitle>
+											<AlertDescription>
+												{t("settings.machineSetup.thisDisconnectsTheMachine")}
 											</AlertDescription>
 										</Alert>
 									)}
-									{target && (
-										<div className="space-y-5">
-											<Alert variant="warning">
-												<AlertTitle>
-													{t("settings.machineSetup.reconnect", { machineName: machineName })}
-												</AlertTitle>
-												<AlertDescription>
-													{t("settings.machineSetup.thisDisconnectsTheMachine")}
-												</AlertDescription>
-											</Alert>
-											{rotateCredential.isError && (
-												<p role="alert" className="text-sm text-destructive">
-													{t("settings.machineSetup.couldNotGetA")}
-												</p>
-											)}
-											<div className="flex justify-end gap-2 pt-4 border-t">
-												<Button variant="secondary" onClick={backToMachines}>
-													{t("common.cancel")}
-												</Button>
-												<Button
-													disabled={!hasFreshStatus}
-													loading={rotateCredential.isPending}
-													onClick={() =>
-														rotateCredential.mutate({ path: { agentId: target.id } })
-													}
-												>
-													{t("settings.machineSetup.getNewConnectionCode")}
-													<ArrowRight className="ml-2" aria-hidden="true" />
-												</Button>
-											</div>
-										</div>
+									{rotateCredential.isError && (
+										<p role="alert" className="text-sm text-destructive">
+											{t("settings.machineSetup.couldNotGetA")}
+										</p>
 									)}
-								</>
-							)}
-
-							{(expired || unavailable) && (
-								<Alert variant="warning">
-									<AlertTitle>
-										{expired
-											? t("settings.machineSetup.connectionCodeExpired")
-											: t("settings.machineSetup.connectionCodeNoLonger")}
-									</AlertTitle>
-									<AlertDescription>
-										{expired && t("settings.machineSetup.getAFreshCode")}
-										{!expired && t("settings.machineSetup.theMachineWasRemoved")}
-									</AlertDescription>
-									{target && (
-										<Button variant="outline" className="mt-3" onClick={replaceCode}>
-											{t("settings.machineSetup.reconnectMachine")}
+									<SetupFooter>
+										<Button asChild variant="secondary">
+											<Link {...machinesLink}>{t("common.cancel")}</Link>
 										</Button>
-									)}
-								</Alert>
-							)}
-							{credential && !expired && !unavailable && (
-								<Alert>
-									<Loader2 className="animate-spin" aria-hidden="true" />
-									<AlertTitle>
-										{t("settings.machineSetup.waitingForToConnect", { machineName: machineName })}
-									</AlertTitle>
-									{target?.status === "degraded" && (
-										<AlertDescription>
-											{t("settings.machineSetup.couldnTFinishConnecting")}
-										</AlertDescription>
-									)}
-									{consumed && target?.status === "offline" && (
-										<AlertDescription>
-											{t("settings.machineSetup.makeSureTheSoftware")}
-										</AlertDescription>
-									)}
-								</Alert>
-							)}
-							{canDeploy && <DeploymentInstructions key={credential.token} credential={credential} />}
-							{(credential || !target) && (
-								<div className="flex justify-end gap-2 pt-4 border-t">
-									<Button variant="secondary" onClick={backToMachines}>
-										{t("settings.machineSetup.backToMachines")}
-									</Button>
-								</div>
+										<Button
+											variant="primary"
+											disabled={!hasFreshStatus}
+											loading={rotateCredential.isPending}
+											onClick={() => rotateCredential.mutate({ path: { agentId: target.id } })}
+										>
+											{t("settings.machineSetup.getNewConnectionCode")}
+											<ArrowRight className="ml-2 size-4" aria-hidden="true" />
+										</Button>
+									</SetupFooter>
+								</>
 							)}
 						</>
 					)}
 
-					{connected && (
-						<MachineConnectionSuccess
-							agent={connected}
-							onDone={backToMachines}
-							onCreateSource={() => void navigate({ to: "/volumes/create" })}
-						/>
+					{currentStep === 1 && credential && (
+						<>
+							<output className="block">
+								<MachineNotice
+									tone={state.tone}
+									icon={toneIcons[state.tone]}
+									title={t(state.title, { name: machineName })}
+									action={statusAction}
+								>
+									{state.description && <p>{t(state.description)}</p>}
+									{rotateCredential.isError && (
+										<p className="text-destructive">{t("settings.machineSetup.couldNotGetA")}</p>
+									)}
+								</MachineNotice>
+							</output>
+							{canDeploy && (
+								<DeploymentInstructions
+									key={credential.token}
+									credential={credential}
+									reconnecting={!!agentId && !finishingSetup}
+								/>
+							)}
+							<SetupFooter>
+								<BackToMachines />
+							</SetupFooter>
+						</>
 					)}
+
+					{connectedAgent && <MachineConnectionSuccess agent={connectedAgent} />}
+					{removed && <MachineUnavailable />}
 				</CardContent>
 			</Card>
 		</div>

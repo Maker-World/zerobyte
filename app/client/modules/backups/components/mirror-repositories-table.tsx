@@ -7,6 +7,7 @@ import type { GetScheduleMirrorsResponse } from "~/client/api-client";
 import { cancelTaskMutation } from "~/client/api-client/@tanstack/react-query.gen";
 import { RepositoryIcon } from "~/client/components/repository-icon";
 import { StatusDot } from "~/client/components/status-dot";
+import { TimeAgo } from "~/client/components/time-ago";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -22,7 +23,6 @@ import { Switch } from "~/client/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/client/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/client/components/ui/tooltip";
 import { isTaskActive, type TaskOfKind } from "~/client/hooks/use-active-tasks";
-import { useTimeFormat } from "~/client/lib/datetime";
 import { parseError } from "~/client/lib/errors";
 import type { Repository } from "~/client/lib/types";
 import { cn } from "~/client/lib/utils";
@@ -68,6 +68,17 @@ const getStatusLabel = (task: MirrorSyncDisplayTask | null, t: TFunction) => {
 	return task.error ?? t("backups.mirrorRepositoriesTable.lastSyncIncomplete");
 };
 
+const getStatusContent = (task: MirrorSyncDisplayTask | null, activeTaskCount: number, t: TFunction) => {
+	if (!task) return t("time.never");
+	if (isTaskActive(task)) {
+		return activeTaskCount > 1
+			? t("releaseUi.mirrorRepositoriesTable.syncingTasks", { count: activeTaskCount })
+			: "Syncing...";
+	}
+
+	return task.finishedAt ? <TimeAgo date={task.finishedAt} /> : t("time.never");
+};
+
 export const MirrorRepositoriesTable = ({
 	scheduleShortId,
 	repositories,
@@ -78,7 +89,6 @@ export const MirrorRepositoriesTable = ({
 	onRemove,
 }: Props) => {
 	const { t } = useTranslation();
-	const { formatTimeAgo } = useTimeFormat();
 	const [statusLookupMirror, setStatusLookupMirror] = useState<Repository | null>(null);
 	const [cancelConfirmationOpen, setCancelConfirmationOpen] = useState(false);
 	const [cancelConfirmation, setCancelConfirmation] = useState<CancelConfirmation | null>(null);
@@ -112,19 +122,6 @@ export const MirrorRepositoriesTable = ({
 		for (const taskId of taskIds) {
 			cancelSync.mutate({ path: { taskId } });
 		}
-	};
-
-	const getStatusText = (task: MirrorSyncDisplayTask | null, activeTaskCount: number) => {
-		if (!task) return t("time.never");
-		if (isTaskActive(task)) {
-			return activeTaskCount > 1
-				? t("backups.mirrorRepositoriesTable.syncingTasks", { activeTaskCount: activeTaskCount })
-				: t("backups.mirrorRepositoriesTable.syncing");
-		}
-		if (task.finishedAt) {
-			return formatTimeAgo(task.finishedAt);
-		}
-		return t("time.never");
 	};
 
 	const assignedRepositories = Array.from(assignments.keys())
@@ -176,7 +173,7 @@ export const MirrorRepositoriesTable = ({
 							const cancelling = cancellationRequested || cancelSync.isPending;
 							const statusVariant = getStatusVariant(syncTask);
 							const statusLabel = getStatusLabel(syncTask, t);
-							const statusText = getStatusText(syncTask, mirrorSyncs.length);
+							const statusContent = getStatusContent(syncTask, mirrorSyncs.length, t);
 							const buttonTooltip = syncing
 								? t("backups.mirrorRepositoriesTable.cancelSync")
 								: t("backups.mirrorRepositoriesTable.syncMoreSnapshots");
@@ -229,7 +226,7 @@ export const MirrorRepositoriesTable = ({
 														animated={syncing}
 													/>
 												</div>
-												<span className="text-sm text-muted-foreground">{statusText}</span>
+												<span className="text-sm text-muted-foreground">{statusContent}</span>
 											</div>
 										</TableCell>
 										<TableCell>

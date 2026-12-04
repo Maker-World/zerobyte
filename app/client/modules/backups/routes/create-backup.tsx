@@ -7,7 +7,7 @@ import {
 	listRepositoriesOptions,
 	listVolumesOptions,
 } from "~/client/api-client/@tanstack/react-query.gen";
-import { Button, buttonVariants } from "~/client/components/ui/button";
+import { Button } from "~/client/components/ui/button";
 import { Card, CardContent } from "~/client/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/client/components/ui/select";
 import { parseError } from "~/client/lib/errors";
@@ -101,9 +101,9 @@ export function CreateBackupPage() {
 				title={t("backups.createBackup.noSourceToBack")}
 				description={t("backups.createBackup.createASourceTo")}
 				button={
-					<Link to="/volumes" className={buttonVariants({ variant: "primary" })}>
-						{t("backups.createBackup.goToSources")}
-					</Link>
+					<Button asChild variant="primary">
+						<Link to="/volumes">{t("backups.createBackup.goToSources")}</Link>
+					</Button>
 				}
 			/>
 		);
@@ -116,9 +116,9 @@ export function CreateBackupPage() {
 				title={t("repositories.emptyTitle")}
 				description={t("backups.createBackup.toCreateABackup")}
 				button={
-					<Link to="/repositories" className={buttonVariants({ variant: "primary" })}>
-						{t("backups.createBackup.goToRepositories")}
-					</Link>
+					<Button asChild variant="primary">
+						<Link to="/repositories">{t("backups.createBackup.goToRepositories")}</Link>
+					</Button>
 				}
 			/>
 		);
@@ -154,9 +154,9 @@ export function CreateBackupPage() {
 					title={t("backups.createBackup.noCompatibleRepository")}
 					description={t("backups.createBackup.sourcesOnAnotherMachine")}
 					button={
-						<Link to="/repositories/create" className={buttonVariants({ variant: "primary" })}>
-							{t("repositories.createRepository.createRepository")}
-						</Link>
+						<Button asChild variant="primary">
+							<Link to="/repositories/create">{t("repositories.createRepository.createRepository")}</Link>
+						</Button>
 					}
 				/>
 			)}

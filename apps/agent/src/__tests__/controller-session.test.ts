@@ -8,7 +8,8 @@ import waitForExpect from "wait-for-expect";
 import { fromPartial } from "@total-typescript/shoehorn";
 import { createControllerMessage, parseAgentMessage } from "@zerobyte/contracts/agent-protocol";
 import * as resticServer from "@zerobyte/core/restic/server";
-import { createControllerSession } from "../controller-session";
+import { CONTROLLER_SILENCE_TIMEOUT_MS, createControllerSession } from "../controller-session";
+import { createUpdateJobs } from "../update-jobs";
 import { createTrustedRootRegistry } from "../trusted-roots";
 import { createRunPayload } from "../commands/__tests__/backup-run.harness";
 
@@ -173,14 +174,14 @@ test("an invalid completion reports job failure without aborting another backup"
 	}
 });
 
-test("closes the websocket when an outbound send throws", async () => {
-	const close = vi.fn(() => undefined);
+test("terminates the websocket when an outbound send throws", async () => {
+	const terminate = vi.fn();
 	const session = createControllerSession(
 		fromPartial({
 			send: () => {
 				throw new Error("socket write failed");
 			},
-			close,
+			terminate,
 		}),
 		{ trustedRoots: createTrustedRootRegistry() },
 	);
@@ -189,7 +190,7 @@ test("closes the websocket when an outbound send throws", async () => {
 		session.onOpen();
 
 		await waitForExpect(() => {
-			expect(close).toHaveBeenCalledTimes(1);
+			expect(terminate).toHaveBeenCalledOnce();
 		});
 	} finally {
 		session.close();
@@ -429,5 +430,273 @@ test.each([
 		expect(info).toHaveBeenCalledOnce();
 	} finally {
 		session.close();
+	}
+});
+
+test("gives a newly opened socket a full silence window after a slow upgrade", async () => {
+	vi.useFakeTimers({ toFake: ["Date", "performance", "setTimeout", "clearTimeout"] });
+	const terminate = vi.fn();
+	const session = createControllerSession(fromPartial({ send: vi.fn(), terminate }), {
+		trustedRoots: createTrustedRootRegistry(),
+	});
+
+	try {
+		await vi.advanceTimersByTimeAsync(CONTROLLER_SILENCE_TIMEOUT_MS - 5_000);
+		session.onOpen();
+		await vi.advanceTimersByTimeAsync(CONTROLLER_SILENCE_TIMEOUT_MS - 1);
+
+		expect(terminate).not.toHaveBeenCalled();
+
+		await vi.advanceTimersByTimeAsync(1);
+
+		expect(terminate).toHaveBeenCalledOnce();
+	} finally {
+		session.close();
+	}
+});
+
+test("gives the socket time to deliver pending heartbeats after an event loop stall", async () => {
+	vi.useFakeTimers({ toFake: ["Date", "performance", "setTimeout", "clearTimeout"] });
+	const now = performance.now.bind(performance);
+	let stalledMs = 0;
+	vi.spyOn(performance, "now").mockImplementation(() => now() + stalledMs);
+	const terminate = vi.fn();
+	const session = createControllerSession(fromPartial({ send: vi.fn(), terminate }), {
+		trustedRoots: createTrustedRootRegistry(),
+	});
+
+	try {
+		session.onOpen();
+		session.onMessage(createControllerMessage("heartbeat.ping", { sentAt: 1 }));
+		await vi.advanceTimersByTimeAsync(14_999);
+		stalledMs = CONTROLLER_SILENCE_TIMEOUT_MS;
+		await vi.advanceTimersByTimeAsync(1);
+		session.onMessage(createControllerMessage("heartbeat.ping", { sentAt: 2 }));
+		await vi.advanceTimersByTimeAsync(CONTROLLER_SILENCE_TIMEOUT_MS - 1);
+
+		expect(terminate).not.toHaveBeenCalled();
+
+		await vi.advanceTimersByTimeAsync(1);
+
+		expect(terminate).toHaveBeenCalledOnce();
+	} finally {
+		session.close();
+	}
+});
+
+test("repeated event loop stalls do not keep a silent socket alive", async () => {
+	vi.useFakeTimers({ toFake: ["Date", "performance", "setTimeout", "clearTimeout"] });
+	const now = performance.now.bind(performance);
+	let stalledMs = 0;
+	vi.spyOn(performance, "now").mockImplementation(() => now() + stalledMs);
+	const terminate = vi.fn();
+	const session = createControllerSession(fromPartial({ send: vi.fn(), terminate }), {
+		trustedRoots: createTrustedRootRegistry(),
+	});
+
+	try {
+		session.onOpen();
+		await vi.advanceTimersByTimeAsync(CONTROLLER_SILENCE_TIMEOUT_MS - 5_001);
+		stalledMs += 5_000;
+		await vi.advanceTimersByTimeAsync(1);
+
+		expect(terminate).not.toHaveBeenCalled();
+
+		await vi.advanceTimersByTimeAsync(4_999);
+		stalledMs += 5_000;
+		await vi.advanceTimersByTimeAsync(1);
+
+		expect(terminate).toHaveBeenCalledOnce();
+	} finally {
+		session.close();
+	}
+});
+
+test("keeps a controller connection that keeps sending heartbeats", async () => {
+	vi.useFakeTimers({ toFake: ["Date", "performance", "setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+	const terminate = vi.fn();
+	const session = createControllerSession(fromPartial({ send: vi.fn(), terminate }), {
+		trustedRoots: createTrustedRootRegistry(),
+	});
+
+	try {
+		session.onOpen();
+
+		for (let tick = 0; tick < 20; tick++) {
+			session.onMessage(createControllerMessage("heartbeat.ping", { sentAt: tick }));
+			await vi.advanceTimersByTimeAsync(15_000);
+		}
+
+		expect(terminate).not.toHaveBeenCalled();
+	} finally {
+		session.close();
+	}
+});
+
+test("rejects a retry after reconnect until the previous post-hook finishes", async () => {
+	const jobs = createUpdateJobs();
+	const finishHook = Promise.withResolvers<void>();
+	const hookStarted = vi.fn();
+	const webhook = Bun.serve({
+		hostname: "127.0.0.1",
+		port: 0,
+		async fetch(request) {
+			await request.text();
+			hookStarted();
+			await finishHook.promise;
+			return new Response(null, { status: 204 });
+		},
+	});
+	const trustedRoots = createTrustedRootRegistry({
+		roots: [{ id: "data", label: "Data", path: os.tmpdir(), allowBackup: true }],
+	});
+	const send = vi.fn<(message: string) => void>();
+	const connect = () => createControllerSession(fromPartial({ send }), { trustedRoots, updateJobs: jobs });
+	const dispatch = (session: ReturnType<typeof connect>, jobId: string) =>
+		session.onMessage(
+			createControllerMessage(
+				"backup.run",
+				createRunPayload({
+					jobId,
+					source: { rootId: "data", relativePath: "" },
+					webhooks: { pre: null, post: { url: new URL("/post", webhook.url).href } },
+					webhookAllowedOrigins: [webhook.url.origin],
+				}),
+			),
+		);
+	const messages = () => send.mock.calls.map(([wire]) => JSON.parse(wire));
+
+	const restic = vi
+		.spyOn(resticServer, "createRestic")
+		.mockReturnValue(
+			fromPartial({ backup: () => Effect.succeed({ exitCode: 0, result: null, warningDetails: null }) }),
+		);
+	const first = connect();
+	const reconnect = connect();
+
+	try {
+		dispatch(first, "original");
+		await vi.waitFor(() => expect(hookStarted).toHaveBeenCalledOnce());
+		first.close();
+
+		dispatch(reconnect, "too-early");
+		await vi.waitFor(() =>
+			expect(messages()).toContainEqual(
+				expect.objectContaining({
+					type: "backup.failed",
+					payload: expect.objectContaining({
+						jobId: "too-early",
+						error: expect.stringContaining("still finishing"),
+					}),
+				}),
+			),
+		);
+		expect(restic).toHaveBeenCalledOnce();
+
+		finishHook.resolve();
+		await vi.waitFor(() => expect(jobs.isIdle()).toBe(true));
+		dispatch(reconnect, "retry");
+		await vi.waitFor(() =>
+			expect(messages()).toContainEqual(
+				expect.objectContaining({
+					type: "backup.completed",
+					payload: expect.objectContaining({ jobId: "retry" }),
+				}),
+			),
+		);
+		expect(restic).toHaveBeenCalledTimes(2);
+	} finally {
+		finishHook.resolve();
+		first.close();
+		reconnect.close();
+		await Effect.runPromise(jobs.close);
+		await webhook.stop(true);
+	}
+});
+
+test("admits jobs while staging and rejects backup dispatch while committing", async () => {
+	const jobs = createUpdateJobs();
+	const outboundMessages: string[] = [];
+	const trustedRoots = createTrustedRootRegistry({
+		roots: [{ id: "data", label: "Data", path: os.tmpdir(), allowBackup: true }],
+	});
+	const session = createControllerSession(
+		fromPartial({ send: (message: string) => outboundMessages.push(message) }),
+		{ trustedRoots, updateJobs: jobs },
+	);
+
+	const parsedMessages = () =>
+		outboundMessages.flatMap((message) => {
+			const parsed = parseAgentMessage(message);
+			return parsed?.success ? [parsed.data] : [];
+		});
+
+	let enteredRestic = false;
+	let aborted = false;
+	let finishCleanup: (() => void) | undefined;
+	const backup: ReturnType<typeof resticServer.createRestic>["backup"] = (_config, _source, options) =>
+		Effect.callback((resume) => {
+			enteredRestic = true;
+			options.signal?.addEventListener(
+				"abort",
+				() => {
+					aborted = true;
+					finishCleanup = () => resume(Effect.succeed({ exitCode: 0, result: null, warningDetails: null }));
+				},
+				{ once: true },
+			);
+		});
+	const restic = vi.spyOn(resticServer, "createRestic").mockReturnValue(fromPartial({ backup }));
+	const dispatch = (jobId: string) =>
+		session.onMessage(
+			createControllerMessage(
+				"backup.run",
+				createRunPayload({
+					jobId,
+					source: { rootId: "data", relativePath: "" },
+				}),
+			),
+		);
+
+	try {
+		session.onOpen();
+		dispatch("in-progress");
+		await vi.waitFor(() => expect(enteredRestic).toBe(true));
+		expect(jobs.beginCommit()).toBe(false);
+		expect(parsedMessages()).toContainEqual(
+			expect.objectContaining({
+				type: "agent.ready",
+				payload: expect.objectContaining({
+					capabilities: expect.objectContaining({ selfUpdate: "systemd" }),
+				}),
+			}),
+		);
+	} finally {
+		session.close();
+	}
+
+	await vi.waitFor(() => expect(aborted).toBe(true));
+	expect(jobs.beginCommit()).toBe(false);
+	finishCleanup?.();
+	await vi.waitFor(() => expect(jobs.isIdle()).toBe(true));
+	expect(jobs.beginCommit()).toBe(true);
+
+	const reconnect = createControllerSession(
+		fromPartial({ send: (message: string) => outboundMessages.push(message) }),
+		{ trustedRoots, updateJobs: jobs },
+	);
+	try {
+		reconnect.onMessage(createControllerMessage("backup.run", createRunPayload({ jobId: "too-late" })));
+		await vi.waitFor(() =>
+			expect(parsedMessages()).toContainEqual(
+				expect.objectContaining({
+					type: "backup.failed",
+					payload: expect.objectContaining({ jobId: "too-late", error: "Agent is restarting for an update" }),
+				}),
+			),
+		);
+		expect(restic).toHaveBeenCalledTimes(1);
+	} finally {
+		reconnect.close();
 	}
 });

@@ -1,14 +1,15 @@
+import { useTranslation } from "~/client/lib/i18n";
+import { Link } from "@tanstack/react-router";
 import { toControllerOrigin } from "@zerobyte/contracts/agent-connection";
-import { AlertTriangle, Check, Copy } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { ArrowRight, Check, Copy, TriangleAlert } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { CreateRemoteAgentResponse } from "~/client/api-client/types.gen";
 import { Alert, AlertDescription, AlertTitle } from "~/client/components/ui/alert";
 import { Button } from "~/client/components/ui/button";
 import { Input } from "~/client/components/ui/input";
 import { Label } from "~/client/components/ui/label";
-import { Textarea } from "~/client/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/client/components/ui/tabs";
-import { useTimeFormat } from "~/client/lib/datetime";
+import { cn } from "~/client/lib/utils";
 import {
 	getMachineDisplayName,
 	isValidMachineName,
@@ -17,27 +18,35 @@ import {
 } from "~/lib/machine-name";
 import { createConnectionCommand } from "./connection-command";
 import { createDockerCompose } from "./connection-docker";
-import { useTranslation } from "~/client/lib/i18n";
+import { machinesLink } from "./machine-links";
 
 const installationGuide = "https://zerobyte.app/docs/guides/remote-agents";
 
-function CopyField({
+function SetupGuideLink({ children }: { children: ReactNode }) {
+	return (
+		<a href={installationGuide} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+			{children}
+		</a>
+	);
+}
+
+/** Mirrors `CodeBlock`, but stays a textarea so a blocked clipboard can fall back to a selected field. */
+export function CopyField({
 	value,
-	label: labelProp,
-	rows = 6,
+	label,
+	filename,
 	wrap = "soft",
 }: {
 	value: string;
-	label?: string;
-	rows?: number;
+	/** Accessible name of the field; also used in the copy feedback. */
+	label: string;
+	filename: string;
 	wrap?: "soft" | "off";
 }) {
-	const { t } = useTranslation();
-	const label = labelProp ?? t("settings.machineSetupForms.connectionCommand");
+	const { t, language } = useTranslation();
 	const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
 
-	const fieldId = useId();
-	const commandRef = useRef<HTMLTextAreaElement>(null);
+	const fieldRef = useRef<HTMLTextAreaElement>(null);
 
 	useEffect(() => {
 		if (copyStatus !== "copied") return;
@@ -52,139 +61,206 @@ function CopyField({
 			setCopyStatus("copied");
 		} catch {
 			setCopyStatus("failed");
-			commandRef.current?.focus();
-			commandRef.current?.select();
+			fieldRef.current?.focus();
+			fieldRef.current?.select();
 		}
 	};
 
+	const copied = copyStatus === "copied";
+
 	return (
 		<div className="min-w-0 space-y-2">
-			<Label htmlFor={fieldId}>{label}</Label>
-			<div className="flex min-w-0 items-start gap-2">
-				<Textarea
-					ref={commandRef}
-					id={fieldId}
+			<div className="min-w-0 overflow-hidden rounded-sm bg-card-header ring-1 ring-border">
+				<div className="flex h-9 items-center justify-between gap-2 border-b border-border pr-1 pl-4 text-xs">
+					<div className="flex min-w-0 items-center gap-1.5">
+						<span className="h-2.5 w-2.5 shrink-0 rounded-full bg-rose-500" />
+						<span className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-500" />
+						<span className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500" />
+						<span className="ml-3 truncate font-medium">{filename}</span>
+					</div>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						className="h-7 shrink-0"
+						aria-label={t(
+							copied
+								? "releaseUi.machineSetupForms.copiedLabel"
+								: "releaseUi.machineSetupForms.copyLabel",
+							{ label: language === "en" ? label.toLowerCase() : label },
+						)}
+						onClick={copy}
+					>
+						{copied ? (
+							<Check className="mr-1.5 size-3.5 text-success" aria-hidden="true" />
+						) : (
+							<Copy className="mr-1.5 size-3.5" aria-hidden="true" />
+						)}
+						{t(copied ? "releaseUi.machineSetupForms.copied" : "releaseUi.machineSetupForms.copy")}
+					</Button>
+				</div>
+				<textarea
+					ref={fieldRef}
+					aria-label={label}
 					readOnly
 					value={value}
-					rows={rows}
 					wrap={wrap}
-					className="max-h-80 min-w-0 flex-1 resize-none overflow-auto font-mono text-xs"
+					spellCheck={false}
+					className="block max-h-[28rem] min-h-0 w-full resize-none overflow-auto bg-transparent px-4 py-3 font-mono text-xs leading-relaxed text-foreground/80 outline-none field-sizing-content"
 					onFocus={(event) => event.currentTarget.select()}
 					onClick={(event) => event.currentTarget.select()}
 				/>
-				<Button
-					type="button"
-					variant="outline"
-					size="icon"
-					className="shrink-0"
-					aria-label={
-						copyStatus === "copied"
-							? t("settings.machineSetupForms.copiedLabel", { label: label.toLowerCase() })
-							: t("settings.machineSetupForms.copyLabel", { label: label.toLowerCase() })
-					}
-					onClick={copy}
-				>
-					{copyStatus === "copied" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-				</Button>
 			</div>
 			<p
 				aria-live="polite"
 				aria-atomic="true"
-				className={copyStatus === "failed" ? "text-sm text-destructive" : "text-sm text-muted-foreground"}
+				className={cn("text-xs", copyStatus === "failed" ? "text-destructive" : "sr-only")}
 			>
-				{copyStatus === "copied" && t("settings.machineSetupForms.labelCopied", { label })}
+				{copied && t("settings.machineSetupForms.labelCopied", { label })}
 				{copyStatus === "failed" && t("settings.machineSetupForms.couldNotCopyThe")}
 			</p>
 		</div>
 	);
 }
 
-export function DeploymentInstructions({ credential }: { credential: CreateRemoteAgentResponse }) {
+function InstructionStep({ index, title, children }: { index: number; title: ReactNode; children: ReactNode }) {
+	return (
+		<li className="relative flex min-w-0 gap-4 pb-6 last:pb-0">
+			<span
+				className="absolute top-6 bottom-0 left-3 w-px -translate-x-1/2 bg-border [li:last-child>&]:hidden"
+				aria-hidden="true"
+			/>
+			<span
+				className="flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium"
+				aria-hidden="true"
+			>
+				{index}
+			</span>
+			<div className="min-w-0 flex-1 space-y-3">
+				<p className="text-sm leading-6 font-medium">{title}</p>
+				{children}
+			</div>
+		</li>
+	);
+}
+
+function Troubleshooting({ command }: { command: string }) {
 	const { t } = useTranslation();
-	const { formatDateTime } = useTimeFormat();
+	return (
+		<p className="text-xs text-pretty text-muted-foreground">
+			Not connecting? Check the agent with <code className="text-foreground">{command}</code> or read the{" "}
+			<SetupGuideLink>{t("releaseUi.machineSetupForms.setupGuide")}</SetupGuideLink>.
+		</p>
+	);
+}
+
+export function DeploymentInstructions({
+	credential,
+	reconnecting = false,
+}: {
+	credential: CreateRemoteAgentResponse;
+	reconnecting?: boolean;
+}) {
+	const { t } = useTranslation();
 	const insecure = toControllerOrigin(credential.controllerUrl).startsWith("http:");
+	const machineName = getMachineDisplayName(credential.agent.name);
 
 	return (
-		<div className="min-w-0 space-y-4">
+		<div className="min-w-0 space-y-6">
 			{insecure && (
 				<Alert variant="warning">
-					<AlertTriangle className="size-4" aria-hidden="true" />
+					<TriangleAlert className="size-4" aria-hidden="true" />
 					<AlertTitle>{t("settings.machineSetupForms.connectionIsnTSecure")}</AlertTitle>
 					<AlertDescription>
 						{t("settings.machineSetupForms.credentialsAndControllerTraffic")}
 					</AlertDescription>
 				</Alert>
 			)}
-			<Tabs defaultValue="linux" className="min-w-0 gap-4">
+
+			<Tabs defaultValue="linux" className="min-w-0 gap-6">
 				<TabsList aria-label={t("settings.machineSetupForms.deploymentMethod")} className="justify-start">
 					<TabsTrigger value="linux">{t("settings.machineSetupForms.linuxInstaller")}</TabsTrigger>
-					<TabsTrigger value="docker">{t("settings.machineSetupForms.docker")}</TabsTrigger>
+					<TabsTrigger value="docker">Docker</TabsTrigger>
 				</TabsList>
-				<TabsContent value="linux" className="min-w-0 space-y-4">
-					<p className="text-sm text-muted-foreground">
-						{t("settings.machineSetupForms.copyAndRunThis", {
-							machineDisplayName: getMachineDisplayName(credential.agent.name),
-						})}
-					</p>
-					<CopyField
-						label={t("settings.machineSetupForms.connectionCode")}
-						rows={2}
-						value={credential.token}
-					/>
-					<CopyField value={createConnectionCommand(credential.controllerUrl)} />
-				</TabsContent>
-				<TabsContent value="docker" className="min-w-0 space-y-4">
-					<ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
-						<li>
-							{t("settings.machineSetupForms.saveThisAs")} <code>compose.yaml</code>{" "}
-							{t("settings.machineSetupForms.on", {
-								machineDisplayName: getMachineDisplayName(credential.agent.name),
-							})}
-						</li>
-						<li>
-							{t("settings.machineSetupForms.replace")} <code>/path/on/host</code>{" "}
-							{t("settings.machineSetupForms.withTheFolderTo")}
-						</li>
-						<li>
-							{t("settings.machineSetupForms.run")} <code>docker compose up -d</code>.
-						</li>
+
+				<TabsContent value="linux" className="min-w-0 space-y-6">
+					<ol className="min-w-0">
+						<InstructionStep
+							index={1}
+							title={t("releaseUi.machineSetupForms.runThisCommandOn", { name: machineName })}
+						>
+							<CopyField
+								label={t("settings.machineSetupForms.connectionCommand")}
+								filename="Terminal"
+								value={createConnectionCommand(credential.controllerUrl)}
+							/>
+						</InstructionStep>
+						<InstructionStep index={2} title={t("releaseUi.machineSetupForms.pasteTheConnectionCodeWhen")}>
+							<CopyField
+								label={t("settings.machineSetupForms.connectionCode")}
+								filename="Connection code"
+								value={credential.token}
+							/>
+						</InstructionStep>
 					</ol>
-					<CopyField
-						label={t("settings.machineSetupForms.dockerComposeConfiguration")}
-						rows={16}
-						wrap="off"
-						value={createDockerCompose(
-							credential.controllerUrl,
-							credential.token,
-							getMachineDisplayName(credential.agent.name),
-						)}
-					/>
-					<p className="text-sm text-muted-foreground">
-						{t("settings.machineSetupForms.reconnectingUpdateOnlyThe")}
-					</p>
+					<Troubleshooting command="sudo zerobyte-agent logs --follow" />
+				</TabsContent>
+
+				<TabsContent value="docker" className="min-w-0 space-y-6">
+					<ol className="min-w-0">
+						<InstructionStep
+							index={1}
+							title={
+								reconnecting
+									? t("releaseUi.machineSetupForms.replaceTheConnectionCodeIn")
+									: t("releaseUi.machineSetupForms.saveThisAsComposeYaml", { name: machineName })
+							}
+						>
+							<CopyField
+								label={t("settings.machineSetupForms.dockerComposeConfiguration")}
+								filename="compose.yaml"
+								wrap="off"
+								value={createDockerCompose(
+									credential.controllerUrl,
+									credential.token,
+									machineName,
+								).trimEnd()}
+							/>
+							{!reconnecting && (
+								<p className="text-sm text-pretty text-muted-foreground">
+									Replace <code className="text-foreground">/path/on/host</code> with the folder you
+									want to back up.
+								</p>
+							)}
+						</InstructionStep>
+						<InstructionStep index={2} title={t("releaseUi.machineSetupForms.startTheAgent")}>
+							<CopyField
+								label={t("releaseUi.machineSetupForms.startCommand")}
+								filename="Terminal"
+								value={reconnecting ? "docker compose up -d --force-recreate" : "docker compose up -d"}
+							/>
+						</InstructionStep>
+					</ol>
+					<Troubleshooting command="docker compose logs -f agent" />
 				</TabsContent>
 			</Tabs>
-			<p className="text-sm text-muted-foreground">{t("settings.machineSetupForms.keepThisPageOpen")}</p>
-			<p className="text-xs text-muted-foreground">
-				{t("settings.machineSetupForms.expires", { dateTime: formatDateTime(credential.expiresAt) })}{" "}
-				<a href={installationGuide} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-					{t("settings.machineSetupForms.setupGuide")}
-				</a>
-			</p>
 		</div>
 	);
 }
+
+const requirements = [
+	"Linux (x64 or ARM64) with systemd and Restic 0.18 or newer, or any host with Docker",
+	"Network access to this Zerobyte server and to your backup repository",
+];
 
 export function CreateMachineForm({
 	pending,
 	failed,
 	onCreate,
-	onCancel,
 }: {
 	pending: boolean;
 	failed: boolean;
 	onCreate: (name: string) => void;
-	onCancel: () => void;
 }) {
 	const { t } = useTranslation();
 	const [machineName, setMachineName] = useState("");
@@ -194,7 +270,7 @@ export function CreateMachineForm({
 
 	return (
 		<form
-			className="space-y-4"
+			className="space-y-6"
 			onSubmit={(event) => {
 				event.preventDefault();
 				if (isValid && !pending) onCreate(normalizeMachineName(machineName));
@@ -216,7 +292,7 @@ export function CreateMachineForm({
 					required
 				/>
 				<p id="remote-machine-name-hint" className="text-pretty text-xs text-muted-foreground">
-					{t("settings.machineSetupForms.chooseANameYou")}
+					{t("releaseUi.machineSetupForms.chooseANameYouLl")}
 				</p>
 				{hasError && (
 					<p id="remote-machine-name-error" role="alert" className="text-pretty text-sm text-destructive">
@@ -224,17 +300,32 @@ export function CreateMachineForm({
 					</p>
 				)}
 			</div>
+
+			<div className="space-y-2">
+				<p className="text-sm font-medium">The machine needs</p>
+				<ul className="list-disc space-y-1 pl-5 text-sm text-pretty text-muted-foreground marker:text-muted-foreground/50">
+					{requirements.map((requirement) => (
+						<li key={requirement}>{requirement}</li>
+					))}
+				</ul>
+				<p className="text-xs text-muted-foreground">
+					More in the <SetupGuideLink>{t("releaseUi.machineSetupForms.setupGuide")}</SetupGuideLink>.
+				</p>
+			</div>
+
 			{failed && (
 				<p role="alert" className="text-sm text-destructive">
 					{t("settings.machineSetupForms.couldNotGetThe")}
 				</p>
 			)}
-			<div className="flex justify-end gap-2 pt-4 border-t">
-				<Button type="button" variant="secondary" onClick={onCancel}>
-					{t("common.cancel")}
+
+			<div className="flex justify-end gap-2 border-t pt-4">
+				<Button asChild variant="secondary">
+					<Link {...machinesLink}>{t("common.cancel")}</Link>
 				</Button>
-				<Button type="submit" loading={pending} disabled={!isValid}>
+				<Button type="submit" variant="primary" loading={pending} disabled={!isValid}>
 					{t("common.continue")}
+					<ArrowRight className="ml-2 size-4" aria-hidden="true" />
 				</Button>
 			</div>
 		</form>

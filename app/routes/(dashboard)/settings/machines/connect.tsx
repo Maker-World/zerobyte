@@ -1,26 +1,13 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod";
-import { MachineSetupPage } from "~/client/modules/settings/routes/machine-setup";
 
 export const Route = createFileRoute("/(dashboard)/settings/machines/connect")({
-	validateSearch: z.object({ agentId: z.string().optional(), scope: z.literal("organization").optional() }),
-	loader: ({ context }) => {
-		if (!context.permissions["agents.manage"] || !context.features.remoteAgents) {
-			throw redirect({ to: "/settings" });
-		}
+	validateSearch: z.object({ agentId: z.string().optional() }),
+	beforeLoad: ({ search }) => {
+		throw redirect({
+			to: "/settings/organization/machines/connect",
+			search: { agentId: search.agentId },
+			replace: true,
+		});
 	},
-	component: RouteComponent,
-	staticData: {
-		breadcrumb: (_match, t) => [
-			{ label: t("nav.settings"), href: "/settings?scope=organization" },
-			{ label: t("breadcrumb.connectMachine") },
-		],
-	},
-	head: () => ({ meta: [{ title: "Zerobyte - Connect machine" }] }),
 });
-
-function RouteComponent() {
-	const { agentId } = Route.useSearch();
-
-	return <MachineSetupPage key={agentId ?? "new"} agentId={agentId} />;
-}

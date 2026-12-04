@@ -1,4 +1,312 @@
 export const en = {
+	releaseUi: {
+		machineStatus: {
+			online: "Online",
+			connecting: "Connecting",
+			degraded: "Degraded",
+			offline: "Offline",
+			revoked: "Revoked",
+			pending: "Not connected",
+		},
+		backupJobActions: {
+			moreFailures: "and {count} more",
+			enabled: "Enabled {jobs}",
+			paused: "Paused {jobs}",
+			undo: "Undo",
+			enableFailed: "Failed to enable {jobs}",
+			pauseFailed: "Failed to pause {jobs}",
+			started: "Backup started for {jobs}",
+			startFailed: "Failed to start backup for {jobs}",
+			deleted: "Deleted {jobs}",
+			deleteFailed: "Failed to delete {jobs}",
+		},
+		backupJobs: {
+			oneJob: "{count} job",
+			manyJobs: "{count} jobs",
+			manual: "Manual only",
+			everyMinutes: "Every {minutes} min",
+			hourlyAt: "Hourly at :{minute}",
+			everyHours: "Every {hours}h at :{minute}",
+			daily: "Daily {time}",
+			monthly: "Monthly on {day} · {time}",
+		},
+		dashboardAgentUpdates: {
+			oneUpdate: "{count} agent update",
+			manyUpdates: "{count} agent updates",
+			updateSummary: ", {required} required and {available} optional. Open Machines settings.",
+		},
+		agentUpdates: {
+			theUpdateOfferChangedClose: "The update offer changed. Close this dialog and review the current update.",
+			couldNotRequestAnAgent: "Could not request an agent update. Try again.",
+		},
+		backupJobsTable: {
+			createdAt: "Created {date}",
+			lastChecked: "Last checked",
+			checked: "Checked",
+			selectRange: "+ click selects a range",
+			selectedJobs: "{count} selected",
+			deleteConfirmation: "Delete {jobs}?",
+			deleteJobs: "Delete {jobs}",
+			select: "Select {name}",
+			running: "Running…",
+			notify: "Notify",
+			mirrors: "Mirrors",
+			runNow: "Run {name} now",
+			needsAttention: "Needs attention",
+			allRepositories: "All repositories",
+			createJob: "Create job",
+			noJobsMatchYourFilters: "No jobs match your filters.",
+			clearSelection: "Clear selection",
+			pause: "Pause",
+			deleteSelectedJobs: "Delete selected jobs",
+			thisRemovesTheSelectedBackup:
+				"This removes the selected backup jobs and their schedules. Snapshots already in the repositories are kept.",
+		},
+		backupViewSwitch: {
+			backupJobsView: "Backup jobs view",
+			cards: "Cards",
+			table: "Table",
+		},
+		mirrorRepositoriesTable: {
+			syncingTasks: "Syncing · {count} tasks",
+		},
+		changePasswordSection: {
+			passwordMustBeAtLeast: "Password must be at least {length} characters long",
+			changingYourPasswordSignsYou: "Changing your password signs you out of this and every other session.",
+			newPassword: "New password",
+			confirmNewPassword: "Confirm new password",
+			changePassword: "Change password",
+		},
+		dateTimeFormatSection: {
+			dateAndTime: "Date and time",
+			howDatesAndTimesAre: "How dates and times are shown throughout the app.",
+			preview: "Preview",
+			changesApplyAsSoonAs: "Changes apply as soon as you pick a format.",
+		},
+		machineConnectionSuccess: {
+			isnTSharingAnyFolders:
+				"{name} isn’t sharing any folders yet. Run this command on it to choose what Zerobyte can back up.",
+			zerobyteCanBrowseAndBack: "Zerobyte can browse and back up these folders on {name}.",
+			sharesTheseFoldersWithZerobyte:
+				"{name} shares these folders with Zerobyte. Locked folders can be browsed but not backed up.",
+			connectedWithoutTlsCredentialsAnd:
+				"Connected without TLS. Credentials and controller traffic are sent unencrypted. Use HTTPS to secure this connection.",
+			hostname: "Hostname",
+			agent: "Agent",
+			folderCommand: "Folder command",
+			waitingForFolders: "Waiting for folders…",
+		},
+		machineRow: {
+			none: "None",
+			thisZerobyteServer: "This Zerobyte server",
+			connectionRevoked: "Connection revoked",
+			reconnect: "Reconnect",
+			thisMachineCanTConnect: "This machine can’t connect until you reconnect it. Its sources are kept.",
+			setupNotFinished: "Setup not finished",
+			finishSetup: "Finish setup",
+			theAgentOnThisMachine: "The agent on this machine hasn’t connected yet.",
+			connectedButNotReady: "Connected, but not ready",
+			useHttpsToSecureThis: "Use HTTPS to secure this connection.",
+			noFoldersSharedYet: "No folders shared yet",
+			actionsFor: "Actions for {name}",
+			lastSeen: "Last seen",
+		},
+		machineSetupForms: {
+			copiedLabel: "Copied {label}",
+			copyLabel: "Copy {label}",
+			copied: "Copied",
+			copy: "Copy",
+			setupGuide: "setup guide",
+			runThisCommandOn: "Run this command on {name}",
+			pasteTheConnectionCodeWhen: "Paste the connection code when prompted",
+			replaceTheConnectionCodeIn: "Replace the connection code in your existing compose.yaml",
+			saveThisAsComposeYaml: "Save this as compose.yaml on {name}",
+			startTheAgent: "Start the agent",
+			startCommand: "Start command",
+			chooseANameYouLl: "Choose a name you’ll recognize when creating sources.",
+		},
+		machineUpdate: {
+			queueUpdate: "Queue update",
+			requestDescription:
+				"Request agent {version}. The request stays queued until the agent checks in. The agent waits for running jobs to finish before installing the update.",
+			updateToQueuedWaitingFor: "Update to {version} queued. Waiting for the agent to check in.",
+			updateToStartedZerobyteWill:
+				"Update to {version} started. Zerobyte will confirm completion when the updated agent reconnects.",
+			updateToFailed: "Update to {version} failed.",
+			updateToCompletedTheUpdated: "Update to {version} completed. The updated agent reconnected.",
+			updateToWasSuperseded: "Update to {version} was superseded.",
+			updateQueued: "Update queued",
+			updateInProgress: "Update in progress",
+			retryUpdate: "Retry update",
+			updateAgent: "Update agent",
+			updateAvailable: "Update available",
+			updateRequired: "Update required",
+			for: "{action} for {name}",
+			howToUpdateOpensIn: "How to update {name} (opens in a new tab)",
+			howToUpdate: "How to update",
+			backupsFromThisMachineAre: "Backups from this machine are blocked until the agent is updated.",
+		},
+		machinesSection: {
+			couldNotRevokeTheConnection: "Could not revoke the connection. Try again.",
+			couldNotDeleteTheMachine: "Could not delete the machine. Try again.",
+			machinesThatRunBackupsFor: "Machines that run backups for this organization.",
+			noRemoteMachinesYetConnect: "No remote machines yet. Connect one to back up files from another server.",
+		},
+		orgInvitationsSection: {
+			invitations: "Invitations",
+			invitedPeopleJoinBySigning:
+				"Invited people join by signing in with one of this organization's single sign-on providers.",
+			noIdentityProviderIsRegistered:
+				"No identity provider is registered yet, so invited people have no way to join.",
+			setUpSingleSignOn: "Set up single sign-on",
+		},
+		orgMembersSection: {
+			peopleWithAccessToThis: "People with access to this organization and their roles.",
+		},
+		passkeysSection: {
+			signInWithYourDevice:
+				"Sign in with your device's biometrics or screen lock instead of a password. Passkeys are phishing-resistant, and you can add more than one.",
+		},
+		recoveryKeySection: {
+			recoveryKey: "Recovery key",
+			theEncryptionPasswordResticUses:
+				"The encryption password Restic uses to secure this organization's backups.",
+			recoveryKeyFile: "Recovery key file",
+			storeItInAPassword:
+				"Store it in a password manager or other encrypted storage. You need it to recover backup data if Zerobyte becomes unavailable.",
+			configurationExport: "Configuration export",
+			aPortableEncryptedCopyOf:
+				"A portable, encrypted copy of this organization's configuration. It does not include backup data.",
+			encryptedExport: "Encrypted export",
+			importItDuringOnboardingOn:
+				"Import it during onboarding on a new Zerobyte instance using the export passphrase.",
+		},
+		ssoAccountLinkSection: {
+			thisProviderAccountIsAlready: "This provider account is already linked to Zerobyte.",
+			verifyYourEmailAtThe: "Verify your email at the identity provider before linking.",
+			thisLinkAttemptIsUnavailable: "This link attempt is unavailable. Start a new link.",
+			zerobyteCouldNotCompleteSign:
+				"Zerobyte could not complete sign-in with this provider. Ask your organization admin to check the SSO configuration.",
+			couldNotStartSsoLinking: "Could not start SSO linking",
+			singleSignOn: "Single sign-on",
+			linkAProviderYouTrust: "Link a provider you trust to sign in to your Zerobyte account.",
+			couldNotLoadSsoProviders: "Could not load SSO providers.",
+			linked: "Linked",
+			linkSso: "Link SSO",
+			ssoProviderUnlinked: "SSO provider unlinked",
+			unlink: "Unlink {name}",
+			thisRemovesTheProviderAs: "This removes the provider as a sign-in method for your Zerobyte account.",
+			unlinkProvider: "Unlink provider",
+			couldNotUnlinkThisProvider: "Could not unlink this provider.",
+			errorCode: "Error code",
+			errorDescription: "Error description",
+			checkingTheLinkAttempt: "Checking the link attempt…",
+			confirmSsoLink: "Confirm SSO link",
+			theProviderAccountBelowWill:
+				"The provider account below will become a sign-in method for your current Zerobyte account.",
+			confirmLink: "Confirm link",
+			couldNotConfirmTheLink: "Could not confirm the link.",
+		},
+		twoFactorSection: {
+			twoFactorAuthentication: "Two-factor authentication",
+			requireACodeFromYour: "Require a code from your authenticator app in addition to your password.",
+			authenticatorApp: "Authenticator app",
+			backupCodesLetYouSign: "Backup codes let you sign in if you lose access to your authenticator.",
+		},
+		useMachineUpdateConfirmation: {
+			agentUpdateRequested: "Agent update requested",
+			update: "Update {name}?",
+		},
+		userManagement: {
+			searchUsers: "Search users",
+		},
+		apiKeys: {
+			apiKeys: "API keys",
+			keysGiveScriptsAndIntegrations: "Keys give scripts and integrations API access to the active organization.",
+		},
+		instanceAuthentication: {
+			signUp: "Sign-up",
+			signInMethods: "Sign-in methods",
+			identityProvidersAreRegisteredPer:
+				"Identity providers are registered per organization, not for the whole instance.",
+			organizationSingleSignOn: "Organization single sign-on",
+			newUserRegistrations: "New user registrations",
+			whenEnabledAnyoneWhoCan: "When enabled, anyone who can reach this instance can sign up for an account.",
+			passwordLogin: "Password login",
+			whenDisabledTheUsernameAnd:
+				"When disabled, the username and password form is hidden on the login page. Users can still sign in with SSO or passkeys.",
+		},
+		instanceUsers: {
+			users: "Users",
+			everyAccountOnThisZerobyte: "Every account on this Zerobyte instance, across all organizations.",
+		},
+		invitations: {
+			organizationsThatInvitedThisAccount:
+				"Organizations that invited this account. Verify with the organization's SSO provider to join.",
+		},
+		machineSetup: {
+			confirm: "Confirm",
+			stepProgress: "Step {step} of {total}",
+			waitingForConnection: "Waiting for {name} to connect…",
+			connecting: "{name} is connecting…",
+			wentOffline: "{name} went offline",
+			couldNotFinishConnecting: "Couldn’t finish connecting",
+			codeExpired: "Connection code expired",
+			codeInvalid: "Connection code no longer valid",
+			installAgent: "Install agent",
+			connected: "Connected",
+			hasNotConnected: "{name} hasn’t connected yet",
+			reconnectingDisconnects: "Reconnecting disconnects {name}",
+			codeExpiresIn: "Code expires in",
+			setupProgress: "Setup progress",
+			completed: "(completed)",
+			reconnect: "Reconnect {name}",
+			finishSettingUp: "Finish setting up {name}",
+			connect: "Connect {name}",
+			wasRemoved: "{name} was removed",
+			isConnected: "{name} is connected",
+			getANewCode: "Get a new code",
+			getANewConnectionCode:
+				"Get a new connection code to finish setup. Any earlier code for this machine stops working.",
+			checkTheSetupOnYour: "Check the setup on your machine and try again.",
+			theCodeWasAcceptedBut:
+				"The code was accepted, but the agent isn’t connected. Make sure the software is running on your machine.",
+		},
+		organizationGeneral: {
+			organizationDetails: "Organization details",
+			identifiesThisOrganizationInApi: "Identifies this organization in API requests and support conversations.",
+		},
+		organizationSso: {
+			registerProvider: "Register provider",
+		},
+		profile: {
+			accountDetails: "Account details",
+			setWhenTheAccountWas: "Set when the account was created. They cannot be changed here.",
+		},
+		ssoProvidersSection: {
+			deleteConfirmation:
+				"Are you sure you want to delete the SSO provider {name}? This action cannot be undone.",
+			identityProviders: "Identity providers",
+			oidcProvidersThatMembersOf:
+				"OIDC providers that members of this organization can sign in with. People must be invited or already have an account before they can use one.",
+		},
+		agentFilesystemSourceForm: {
+			chooseTheEntireLocationOr: "Choose the entire location or a folder",
+		},
+		settingsNavigation: {
+			account: "Account",
+			organization: "Organization",
+			instance: "Instance",
+			failedToLoadBackups: "Failed to load backups",
+			failedToLoadSsoRegistration: "Failed to load SSO registration",
+			profile: "Profile",
+			preferences: "Preferences",
+			security: "Security",
+			general: "General",
+			recoveryExport: "Recovery & export",
+			authentication: "Authentication",
+		},
+	},
 	common: {
 		back: "Back",
 		cancel: "Cancel",
@@ -499,7 +807,7 @@ export const en = {
 		verify: "Verify",
 		loginErrors: {
 			accountLinkRequired:
-				"SSO sign-in was blocked because this email already belongs to another user in this instance. Contact your administrator to resolve the account conflict. If you have an invitation to this organization, verify it from your account page before signing in with SSO.",
+				"SSO sign-in was blocked because this email already belongs to another user in this instance. Sign in with your current method and link SSO in personal settings, or verify your pending invitation there.",
 			bannedUser:
 				"You have been banned from this application. Please contact support if you believe this is an error.",
 			emailNotVerified: "Your identity provider did not mark your email as verified.",

@@ -4,7 +4,7 @@ import {
 	type DateFormatPreference,
 	type TimeFormatPreference,
 } from "@zerobyte/core/utils";
-import { formatDistanceToNow, isValid, type Locale } from "date-fns";
+import { formatDistance, isValid, type Locale } from "date-fns";
 
 export type DateInput = Date | string | number | null | undefined;
 
@@ -169,7 +169,7 @@ function formatTimeAgo(date: DateInput, now = Date.now(), options: TimeAgoOption
 			return options.justNowLabel ?? "just now";
 		}
 
-		const timeAgo = formatDistanceToNow(validDate, {
+		const timeAgo = formatDistance(validDate, now, {
 			addSuffix: true,
 			includeSeconds: true,
 			locale: options.locale,

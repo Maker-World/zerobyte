@@ -7,7 +7,7 @@
   </a>
   <br />
   <figure>
-    <img src="https://github.com/nicotsx/zerobyte/blob/main/screenshots/backup-details.webp?raw=true" alt="演示" />
+    <img src="screenshots/readme/backups.webp" alt="演示" />
     <figcaption>
       <p align="center">
         支持计划和监控的备份管理
@@ -51,7 +51,7 @@ Zerobyte 是一款备份自动化工具，可帮助您将数据保存到多种�
 ```yaml
 services:
   zerobyte:
-    image: ghcr.io/maker-world/zerobyte:v0.44.2
+    image: ghcr.io/maker-world/zerobyte:v0.46.0
     container_name: zerobyte
     restart: unless-stopped
     cap_add:
@@ -92,7 +92,7 @@ services:
 docker compose up -d
 ```
 
-容器运行后，即可通过 `http://<服务器IP>:4096` 访问 Web 界面。界面右上角的语言按钮可以在英文和简体中文之间切换。
+容器运行后，即可通过 `http://<服务器IP>:4096` 访问 Web 界面。可通过界面上的语言按钮在英文和简体中文之间切换。
 
 ## 配置
 
@@ -176,7 +176,7 @@ Zerobyte 可以在启动时从 JSON 文件同步由运维管理的存储库和�
 ```yaml
 services:
   zerobyte:
-    image: ghcr.io/maker-world/zerobyte:v0.44.2
+    image: ghcr.io/maker-world/zerobyte:v0.46.0
     container_name: zerobyte
     restart: unless-stopped
     ports:
@@ -215,7 +215,7 @@ Zerobyte 支持多种数据源后端，包括 NFS、SMB、WebDAV、SFTP 和本�
 ```diff
 services:
   zerobyte:
-    image: ghcr.io/maker-world/zerobyte:v0.44.2
+    image: ghcr.io/maker-world/zerobyte:v0.46.0
     container_name: zerobyte
     restart: unless-stopped
     cap_add:
@@ -243,7 +243,7 @@ docker compose up -d
 
 现在，在 Zerobyte Web 界面中添加新数据源时，可以选择“目录”类型，并搜索您挂载的路径（例如 `/mydata`）作为源路径。
 
-![添加新数据源界面](https://github.com/nicotsx/zerobyte/blob/main/screenshots/add-volume.png?raw=true)
+![添加新数据源界面](screenshots/readme/sources.webp)
 
 ## 创建存储库
 
@@ -290,7 +290,7 @@ Zerobyte 可以使用 [rclone](https://rclone.org/) 支持 40 多种云存储服
    ```diff
    services:
      zerobyte:
-       image: ghcr.io/maker-world/zerobyte:v0.44.2
+       image: ghcr.io/maker-world/zerobyte:v0.46.0
        container_name: zerobyte
        restart: unless-stopped
        cap_add:
@@ -344,13 +344,13 @@ Zerobyte 可以使用 [rclone](https://rclone.org/) 支持 40 多种云存储服
 配置好备份任务后保存，Zerobyte 会按照设定的计划自动执行备份。
 您可以在 Web 界面的“备份”页面中监控备份任务的进度和状态。
 
-![备份界面](https://github.com/nicotsx/zerobyte/blob/main/screenshots/backups-list.png?raw=true)
+![备份界面](screenshots/readme/schedule.webp)
 
 ## 恢复数据
 
 Zerobyte 可以让您轻松地从备份中恢复数据。要恢复数据，请进入“备份”页面，选择要从中恢复数据的备份任务，然后选择一个具体的备份快照，并选择要恢复的文件或目录。所选数据将被恢复到其原始位置。
 
-![恢复界面](https://github.com/nicotsx/zerobyte/blob/main/screenshots/restoring.png?raw=true)
+![恢复界面](screenshots/readme/restore.webp)
 
 ## 身份验证
 

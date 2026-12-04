@@ -1,9 +1,9 @@
+import { useTranslation } from "~/client/lib/i18n";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Fingerprint, Plus, Trash2, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "~/client/components/ui/button";
-import { CardContent, CardDescription, CardTitle } from "~/client/components/ui/card";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -30,7 +30,7 @@ import { authClient } from "~/client/lib/auth-client";
 import { logger } from "~/client/lib/logger";
 import { useTimeFormat } from "~/client/lib/datetime";
 import { cn } from "~/client/lib/utils";
-import { useTranslation } from "~/client/lib/i18n";
+import { SettingsSection } from "./settings-layout";
 
 type PasskeyEntry = {
 	id: string;
@@ -137,18 +137,11 @@ export function PasskeysSection() {
 
 	return (
 		<>
-			<div className="border-t border-border/50 bg-card-header p-6">
-				<CardTitle className="flex items-center gap-2">
-					<Fingerprint className="size-5" />
-					{t("settings.passkeysSection.passkeys")}
-				</CardTitle>
-				<CardDescription className="mt-1.5">{t("settings.passkeysSection.signInFasterAnd")}</CardDescription>
-			</div>
-			<CardContent className="p-6 space-y-4">
-				<div className="flex items-start justify-between gap-4">
-					<p className="text-xs text-muted-foreground max-w-xl">
-						{t("settings.passkeysSection.passkeysUseYourDevice")}
-					</p>
+			<SettingsSection
+				title={t("settings.passkeysSection.passkeys")}
+				description={t("releaseUi.passkeysSection.signInWithYourDevice")}
+				contentClassName="space-y-4"
+				action={
 					<Tooltip>
 						<TooltipTrigger asChild>
 							<span className="inline-flex">
@@ -162,17 +155,17 @@ export function PasskeysSection() {
 							<p>{t("settings.passkeysSection.passkeysCanOnlyBe")}</p>
 						</TooltipContent>
 					</Tooltip>
-				</div>
-
-				<p className={cn("text-sm text-muted-foreground", { hidden: !isPending })}>
-					{t("settings.passkeysSection.loadingPasskeys")}
-				</p>
-				<p className={cn("text-sm text-muted-foreground", { hidden: passkeys && passkeys.length > 0 })}>
-					{t("settings.passkeysSection.noPasskeysYetAdd")}
-				</p>
+				}
+			>
+				{isPending && (
+					<p className="text-sm text-muted-foreground">{t("settings.passkeysSection.loadingPasskeys")}</p>
+				)}
+				{passkeys?.length === 0 && (
+					<p className="text-sm text-muted-foreground">{t("settings.passkeysSection.noPasskeysYetAdd")}</p>
+				)}
 				<ul
 					className={cn("divide-y divide-border/50 rounded-md border border-border/50", {
-						hidden: passkeys?.length === 0,
+						hidden: !passkeys?.length,
 					})}
 				>
 					{passkeys?.map((p) => (
@@ -192,10 +185,10 @@ export function PasskeysSection() {
 									variant="outline"
 									size="sm"
 									aria-label={t("settings.passkeysSection.renamePasskey2", {
-										value: p.name?.trim() || "Unnamed passkey",
+										value: p.name?.trim() || t("settings.passkeysSection.unnamedPasskey"),
 									})}
 									title={t("settings.passkeysSection.renamePasskey2", {
-										value: p.name?.trim() || "Unnamed passkey",
+										value: p.name?.trim() || t("settings.passkeysSection.unnamedPasskey"),
 									})}
 									onClick={() => {
 										setRenameTarget(p);
@@ -208,10 +201,10 @@ export function PasskeysSection() {
 									variant="destructive"
 									size="sm"
 									aria-label={t("settings.passkeysSection.deletePasskey2", {
-										value: p.name?.trim() || "Unnamed passkey",
+										value: p.name?.trim() || t("settings.passkeysSection.unnamedPasskey"),
 									})}
 									title={t("settings.passkeysSection.deletePasskey2", {
-										value: p.name?.trim() || "Unnamed passkey",
+										value: p.name?.trim() || t("settings.passkeysSection.unnamedPasskey"),
 									})}
 									onClick={() => {
 										setDeleteTarget(p);
@@ -224,7 +217,7 @@ export function PasskeysSection() {
 						</li>
 					))}
 				</ul>
-			</CardContent>
+			</SettingsSection>
 
 			<Dialog
 				open={addDialogOpen}

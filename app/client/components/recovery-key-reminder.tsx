@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { addYears } from "date-fns";
 import { AlertTriangle, X } from "lucide-react";
 import { useCookieState } from "~/client/hooks/use-cookie-state";
-import { Button, buttonVariants } from "~/client/components/ui/button";
+import { Button } from "~/client/components/ui/button";
 import { Alert, AlertDescription } from "~/client/components/ui/alert";
 import { useTranslation } from "~/client/lib/i18n";
 
@@ -39,7 +39,6 @@ export function RecoveryKeyReminder({ organization, canDownloadRecoveryKey }: Pr
 	const [dismissed, setDismissed] = useCookieState(dismissalCookieName, false, THIRTY_DAYS_IN_SECONDS);
 	const reminderDue = isRecoveryKeyReminderDue(organization);
 	const shouldShowReminder = canDownloadRecoveryKey && reminderDue && !dismissed;
-	const reviewOptionsClassName = buttonVariants({ size: "sm", variant: "outline" });
 
 	if (!shouldShowReminder) {
 		return null;
@@ -60,14 +59,9 @@ export function RecoveryKeyReminder({ organization, canDownloadRecoveryKey }: Pr
 					{t("recoveryKeyReminder.message")}
 				</AlertDescription>
 				<div className="flex shrink-0 items-center gap-2">
-					<Link
-						to="/settings"
-						search={{ scope: "organization" }}
-						hash="recovery-key"
-						className={reviewOptionsClassName}
-					>
-						{t("recoveryKeyReminder.review")}
-					</Link>
+					<Button asChild size="sm" variant="outline">
+						<Link to="/settings/organization/recovery">{t("recoveryKeyReminder.review")}</Link>
+					</Button>
 					<Button
 						type="button"
 						variant="ghost"

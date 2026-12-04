@@ -3,7 +3,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, ServerSentEventsResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { BrowseFilesystemData, BrowseFilesystemResponses, CancelTaskData, CancelTaskErrors, CancelTaskResponses, CheckSsoProviderDiscoveryData, CheckSsoProviderDiscoveryResponses, CreateApiKeyData, CreateApiKeyErrors, CreateApiKeyResponses, CreateBackupScheduleData, CreateBackupScheduleErrors, CreateBackupScheduleResponses, CreateDesktopSessionData, CreateDesktopSessionErrors, CreateDesktopSessionResponses, CreateNotificationDestinationData, CreateNotificationDestinationErrors, CreateNotificationDestinationResponses, CreateRemoteAgentData, CreateRemoteAgentErrors, CreateRemoteAgentResponses, CreateRepositoryData, CreateRepositoryErrors, CreateRepositoryResponses, CreateVolumeData, CreateVolumeErrors, CreateVolumeResponses, DeleteApiKeyData, DeleteApiKeyErrors, DeleteApiKeyResponses, DeleteBackupScheduleData, DeleteBackupScheduleResponses, DeleteNotificationDestinationData, DeleteNotificationDestinationErrors, DeleteNotificationDestinationResponses, DeleteRemoteAgentData, DeleteRemoteAgentResponses, DeleteRepositoryData, DeleteRepositoryResponses, DeleteSnapshotData, DeleteSnapshotResponses, DeleteSnapshotsData, DeleteSnapshotsErrors, DeleteSnapshotsResponses, DeleteSsoInvitationData, DeleteSsoInvitationErrors, DeleteSsoInvitationResponses, DeleteSsoProviderData, DeleteSsoProviderErrors, DeleteSsoProviderResponses, DeleteUserAccountData, DeleteUserAccountErrors, DeleteUserAccountResponses, DeleteVolumeData, DeleteVolumeResponses, DevPanelExecData, DevPanelExecErrors, DevPanelExecResponse, DevPanelExecResponses, DownloadResticPasswordData, DownloadResticPasswordErrors, DownloadResticPasswordResponses, DumpSnapshotData, DumpSnapshotErrors, DumpSnapshotResponses, ExportConfigData, ExportConfigErrors, ExportConfigResponses, GetAdminUsersData, GetAdminUsersResponses, GetApiKeysData, GetApiKeysResponses, GetBackupScheduleData, GetBackupScheduleForVolumeData, GetBackupScheduleForVolumeResponses, GetBackupScheduleResponses, GetDevPanelData, GetDevPanelResponses, GetMirrorCompatibilityData, GetMirrorCompatibilityResponses, GetNotificationDestinationData, GetNotificationDestinationErrors, GetNotificationDestinationResponses, GetOrgMembersData, GetOrgMembersResponses, GetPasswordLoginStatusData, GetPasswordLoginStatusResponses, GetPublicSsoProvidersData, GetPublicSsoProvidersResponses, GetRegistrationStatusData, GetRegistrationStatusResponses, GetRepositoryData, GetRepositoryResponses, GetRepositoryStatsData, GetRepositoryStatsResponses, GetScheduleMirrorsData, GetScheduleMirrorsResponses, GetScheduleNotificationsData, GetScheduleNotificationsResponses, GetSnapshotDetailsData, GetSnapshotDetailsResponses, GetSsoProviderDetailsData, GetSsoProviderDetailsResponses, GetSsoSettingsData, GetSsoSettingsResponses, GetStatusData, GetStatusResponses, GetSystemInfoData, GetSystemInfoResponses, GetTaskData, GetTaskResponses, GetUpdatesData, GetUpdatesResponses, GetUserDeletionImpactData, GetUserDeletionImpactResponses, GetUserSsoInvitationsData, GetUserSsoInvitationsResponses, GetVolumeData, GetVolumeErrors, GetVolumeResponses, HealthCheckVolumeData, HealthCheckVolumeErrors, HealthCheckVolumeResponses, ImportConfigData, ImportConfigErrors, ImportConfigResponses, ListAgentsData, ListAgentsResponses, ListBackupSchedulesData, ListBackupSchedulesResponses, ListFilesData, ListFilesErrors, ListFilesResponses, ListNotificationDestinationsData, ListNotificationDestinationsResponses, ListRcloneRemotesData, ListRcloneRemotesResponses, ListRepositoriesData, ListRepositoriesResponses, ListSnapshotFilesData, ListSnapshotFilesErrors, ListSnapshotFilesResponses, ListSnapshotsData, ListSnapshotsErrors, ListSnapshotsResponses, ListSourceMachinesData, ListSourceMachinesResponses, ListTaskHistoryData, ListTaskHistoryErrors, ListTaskHistoryResponses, ListTasksData, ListTasksErrors, ListTasksResponses, ListVolumesData, ListVolumesResponses, MountVolumeData, MountVolumeResponses, PostApiV1AgentsEnrollData, PostApiV1AgentsEnrollErrors, PostApiV1AgentsEnrollResponses, RefreshRepositoryStatsData, RefreshRepositoryStatsResponses, RefreshSnapshotsData, RefreshSnapshotsResponses, RemoveOrgMemberData, RemoveOrgMemberErrors, RemoveOrgMemberResponses, ReorderBackupSchedulesData, ReorderBackupSchedulesErrors, ReorderBackupSchedulesResponses, RestoreSnapshotData, RestoreSnapshotErrors, RestoreSnapshotResponses, RevokeRemoteAgentTokenData, RevokeRemoteAgentTokenResponses, RotateRemoteAgentTokenData, RotateRemoteAgentTokenResponses, RunBackupNowData, RunBackupNowErrors, RunBackupNowResponses, RunForgetData, RunForgetErrors, RunForgetResponses, SetPasswordLoginStatusData, SetPasswordLoginStatusErrors, SetPasswordLoginStatusResponses, SetRegistrationStatusData, SetRegistrationStatusErrors, SetRegistrationStatusResponses, StartDoctorData, StartDoctorErrors, StartDoctorResponses, StartInvitationSsoVerificationData, StartInvitationSsoVerificationErrors, StartInvitationSsoVerificationResponses, StartMirrorStatusData, StartMirrorStatusResponses, StreamTaskEventsData, StreamTaskEventsResponse, StreamTaskEventsResponses, StreamTasksEventsData, StreamTasksEventsErrors, StreamTasksEventsResponse, StreamTasksEventsResponses, SyncMirrorData, SyncMirrorErrors, SyncMirrorResponses, TagSnapshotsData, TagSnapshotsErrors, TagSnapshotsResponses, TestConnectionData, TestConnectionErrors, TestConnectionResponses, TestNotificationDestinationData, TestNotificationDestinationErrors, TestNotificationDestinationResponses, UnlockRepositoryData, UnlockRepositoryResponses, UnmountVolumeData, UnmountVolumeResponses, UpdateBackupScheduleData, UpdateBackupScheduleErrors, UpdateBackupScheduleResponses, UpdateMemberRoleData, UpdateMemberRoleErrors, UpdateMemberRoleResponses, UpdateNotificationDestinationData, UpdateNotificationDestinationErrors, UpdateNotificationDestinationResponses, UpdateRepositoryData, UpdateRepositoryErrors, UpdateRepositoryResponses, UpdateScheduleMirrorsData, UpdateScheduleMirrorsErrors, UpdateScheduleMirrorsResponses, UpdateScheduleNotificationsData, UpdateScheduleNotificationsErrors, UpdateScheduleNotificationsResponses, UpdateSsoProviderAutoLinkingData, UpdateSsoProviderAutoLinkingErrors, UpdateSsoProviderAutoLinkingResponses, UpdateSsoProviderData, UpdateSsoProviderErrors, UpdateSsoProviderResponses, UpdateVolumeData, UpdateVolumeErrors, UpdateVolumeResponses } from './types.gen';
+import type { BrowseFilesystemData, BrowseFilesystemResponses, CancelTaskData, CancelTaskErrors, CancelTaskResponses, CheckSsoProviderDiscoveryData, CheckSsoProviderDiscoveryResponses, ConfirmSsoAccountLinkData, ConfirmSsoAccountLinkErrors, ConfirmSsoAccountLinkResponses, CreateApiKeyData, CreateApiKeyErrors, CreateApiKeyResponses, CreateBackupScheduleData, CreateBackupScheduleErrors, CreateBackupScheduleResponses, CreateDesktopSessionData, CreateDesktopSessionErrors, CreateDesktopSessionResponses, CreateNotificationDestinationData, CreateNotificationDestinationErrors, CreateNotificationDestinationResponses, CreateRemoteAgentData, CreateRemoteAgentErrors, CreateRemoteAgentResponses, CreateRepositoryData, CreateRepositoryErrors, CreateRepositoryResponses, CreateVolumeData, CreateVolumeErrors, CreateVolumeResponses, DeleteApiKeyData, DeleteApiKeyErrors, DeleteApiKeyResponses, DeleteBackupScheduleData, DeleteBackupScheduleResponses, DeleteNotificationDestinationData, DeleteNotificationDestinationErrors, DeleteNotificationDestinationResponses, DeleteRemoteAgentData, DeleteRemoteAgentResponses, DeleteRepositoryData, DeleteRepositoryResponses, DeleteSnapshotData, DeleteSnapshotResponses, DeleteSnapshotsData, DeleteSnapshotsErrors, DeleteSnapshotsResponses, DeleteSsoInvitationData, DeleteSsoInvitationErrors, DeleteSsoInvitationResponses, DeleteSsoProviderData, DeleteSsoProviderErrors, DeleteSsoProviderResponses, DeleteUserAccountData, DeleteUserAccountErrors, DeleteUserAccountResponses, DeleteVolumeData, DeleteVolumeResponses, DevPanelExecData, DevPanelExecErrors, DevPanelExecResponse, DevPanelExecResponses, DownloadResticPasswordData, DownloadResticPasswordErrors, DownloadResticPasswordResponses, DumpSnapshotData, DumpSnapshotErrors, DumpSnapshotResponses, ExportConfigData, ExportConfigErrors, ExportConfigResponses, GetAdminUsersData, GetAdminUsersResponses, GetApiKeysData, GetApiKeysResponses, GetBackupScheduleData, GetBackupScheduleForVolumeData, GetBackupScheduleForVolumeResponses, GetBackupScheduleResponses, GetDevPanelData, GetDevPanelResponses, GetMirrorCompatibilityData, GetMirrorCompatibilityResponses, GetNotificationDestinationData, GetNotificationDestinationErrors, GetNotificationDestinationResponses, GetOrgMembersData, GetOrgMembersResponses, GetPasswordLoginStatusData, GetPasswordLoginStatusResponses, GetPublicSsoProvidersData, GetPublicSsoProvidersResponses, GetRegistrationStatusData, GetRegistrationStatusResponses, GetRepositoryData, GetRepositoryResponses, GetRepositoryStatsData, GetRepositoryStatsResponses, GetScheduleMirrorsData, GetScheduleMirrorsResponses, GetScheduleNotificationsData, GetScheduleNotificationsResponses, GetSnapshotDetailsData, GetSnapshotDetailsResponses, GetSsoAccountLinkConfirmationData, GetSsoAccountLinkConfirmationErrors, GetSsoAccountLinkConfirmationResponses, GetSsoAccountLinkProvidersData, GetSsoAccountLinkProvidersResponses, GetSsoProviderDetailsData, GetSsoProviderDetailsResponses, GetSsoSettingsData, GetSsoSettingsResponses, GetStatusData, GetStatusResponses, GetSystemInfoData, GetSystemInfoResponses, GetTaskData, GetTaskResponses, GetUpdatesData, GetUpdatesResponses, GetUserDeletionImpactData, GetUserDeletionImpactResponses, GetUserSsoInvitationsData, GetUserSsoInvitationsResponses, GetVolumeData, GetVolumeErrors, GetVolumeResponses, HealthCheckVolumeData, HealthCheckVolumeErrors, HealthCheckVolumeResponses, ImportConfigData, ImportConfigErrors, ImportConfigResponses, ListAgentsData, ListAgentsErrors, ListAgentsResponses, ListBackupSchedulesData, ListBackupSchedulesResponses, ListFilesData, ListFilesErrors, ListFilesResponses, ListNotificationDestinationsData, ListNotificationDestinationsResponses, ListRcloneRemotesData, ListRcloneRemotesResponses, ListRepositoriesData, ListRepositoriesResponses, ListSnapshotFilesData, ListSnapshotFilesErrors, ListSnapshotFilesResponses, ListSnapshotsData, ListSnapshotsErrors, ListSnapshotsResponses, ListSourceMachinesData, ListSourceMachinesResponses, ListTaskHistoryData, ListTaskHistoryErrors, ListTaskHistoryResponses, ListTasksData, ListTasksErrors, ListTasksResponses, ListVolumesData, ListVolumesResponses, MaintainRemoteAgentData, MaintainRemoteAgentErrors, MaintainRemoteAgentResponses, MountVolumeData, MountVolumeResponses, PostApiV1AgentsEnrollData, PostApiV1AgentsEnrollErrors, PostApiV1AgentsEnrollResponses, RefreshRepositoryStatsData, RefreshRepositoryStatsResponses, RefreshSnapshotsData, RefreshSnapshotsResponses, RemoveOrgMemberData, RemoveOrgMemberErrors, RemoveOrgMemberResponses, ReorderBackupSchedulesData, ReorderBackupSchedulesErrors, ReorderBackupSchedulesResponses, RequestAgentUpdateData, RequestAgentUpdateErrors, RequestAgentUpdateResponses, RestoreSnapshotData, RestoreSnapshotErrors, RestoreSnapshotResponses, RevokeRemoteAgentTokenData, RevokeRemoteAgentTokenResponses, RotateRemoteAgentTokenData, RotateRemoteAgentTokenResponses, RunBackupNowData, RunBackupNowErrors, RunBackupNowResponses, RunForgetData, RunForgetErrors, RunForgetResponses, SetBackupScheduleEnabledData, SetBackupScheduleEnabledErrors, SetBackupScheduleEnabledResponses, SetPasswordLoginStatusData, SetPasswordLoginStatusErrors, SetPasswordLoginStatusResponses, SetRegistrationStatusData, SetRegistrationStatusErrors, SetRegistrationStatusResponses, StartDoctorData, StartDoctorErrors, StartDoctorResponses, StartInvitationSsoVerificationData, StartInvitationSsoVerificationErrors, StartInvitationSsoVerificationResponses, StartMirrorStatusData, StartMirrorStatusResponses, StartSsoAccountLinkData, StartSsoAccountLinkErrors, StartSsoAccountLinkResponses, StreamTaskEventsData, StreamTaskEventsResponse, StreamTaskEventsResponses, StreamTasksEventsData, StreamTasksEventsErrors, StreamTasksEventsResponse, StreamTasksEventsResponses, SyncMirrorData, SyncMirrorErrors, SyncMirrorResponses, TagSnapshotsData, TagSnapshotsErrors, TagSnapshotsResponses, TestConnectionData, TestConnectionErrors, TestConnectionResponses, TestNotificationDestinationData, TestNotificationDestinationErrors, TestNotificationDestinationResponses, UnlinkSsoAccountData, UnlinkSsoAccountErrors, UnlinkSsoAccountResponses, UnlockRepositoryData, UnlockRepositoryResponses, UnmountVolumeData, UnmountVolumeResponses, UpdateBackupScheduleData, UpdateBackupScheduleErrors, UpdateBackupScheduleResponses, UpdateMemberRoleData, UpdateMemberRoleErrors, UpdateMemberRoleResponses, UpdateNotificationDestinationData, UpdateNotificationDestinationErrors, UpdateNotificationDestinationResponses, UpdateRepositoryData, UpdateRepositoryErrors, UpdateRepositoryResponses, UpdateScheduleMirrorsData, UpdateScheduleMirrorsErrors, UpdateScheduleMirrorsResponses, UpdateScheduleNotificationsData, UpdateScheduleNotificationsErrors, UpdateScheduleNotificationsResponses, UpdateSsoProviderData, UpdateSsoProviderErrors, UpdateSsoProviderResponses, UpdateVolumeData, UpdateVolumeErrors, UpdateVolumeResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -94,6 +94,45 @@ export const getPublicSsoProviders = <ThrowOnError extends boolean = false>(opti
 export const getSsoSettings = <ThrowOnError extends boolean = false>(options?: Options<GetSsoSettingsData, ThrowOnError>): RequestResult<GetSsoSettingsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetSsoSettingsResponses, unknown, ThrowOnError>({ url: '/api/v1/auth/sso-settings', ...options });
 
 /**
+ * List OIDC providers the current user can link to in their active organization
+ */
+export const getSsoAccountLinkProviders = <ThrowOnError extends boolean = false>(options?: Options<GetSsoAccountLinkProvidersData, ThrowOnError>): RequestResult<GetSsoAccountLinkProvidersResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetSsoAccountLinkProvidersResponses, unknown, ThrowOnError>({ url: '/api/v1/auth/sso-account-links', ...options });
+
+/**
+ * Start linking an OIDC provider to the signed-in account
+ */
+export const startSsoAccountLink = <ThrowOnError extends boolean = false>(options: Options<StartSsoAccountLinkData, ThrowOnError>): RequestResult<StartSsoAccountLinkResponses, StartSsoAccountLinkErrors, ThrowOnError> => (options.client ?? client).post<StartSsoAccountLinkResponses, StartSsoAccountLinkErrors, ThrowOnError>({
+    url: '/api/v1/auth/sso-account-links',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get the verified provider account awaiting confirmation in the initiating browser session
+ */
+export const getSsoAccountLinkConfirmation = <ThrowOnError extends boolean = false>(options: Options<GetSsoAccountLinkConfirmationData, ThrowOnError>): RequestResult<GetSsoAccountLinkConfirmationResponses, GetSsoAccountLinkConfirmationErrors, ThrowOnError> => (options.client ?? client).get<GetSsoAccountLinkConfirmationResponses, GetSsoAccountLinkConfirmationErrors, ThrowOnError>({ url: '/api/v1/auth/sso-account-links/{linkId}', ...options });
+
+/**
+ * Confirm linking the verified provider account to the signed-in account
+ */
+export const confirmSsoAccountLink = <ThrowOnError extends boolean = false>(options: Options<ConfirmSsoAccountLinkData, ThrowOnError>): RequestResult<ConfirmSsoAccountLinkResponses, ConfirmSsoAccountLinkErrors, ThrowOnError> => (options.client ?? client).post<ConfirmSsoAccountLinkResponses, ConfirmSsoAccountLinkErrors, ThrowOnError>({
+    url: '/api/v1/auth/sso-account-links/{linkId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Remove an OIDC sign-in method from the signed-in account
+ */
+export const unlinkSsoAccount = <ThrowOnError extends boolean = false>(options: Options<UnlinkSsoAccountData, ThrowOnError>): RequestResult<UnlinkSsoAccountResponses, UnlinkSsoAccountErrors, ThrowOnError> => (options.client ?? client).delete<UnlinkSsoAccountResponses, UnlinkSsoAccountErrors, ThrowOnError>({ url: '/api/v1/auth/sso-account-links/providers/{providerId}', ...options });
+
+/**
  * Get pending SSO invitations for the authenticated user
  */
 export const getUserSsoInvitations = <ThrowOnError extends boolean = false>(options?: Options<GetUserSsoInvitationsData, ThrowOnError>): RequestResult<GetUserSsoInvitationsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetUserSsoInvitationsResponses, unknown, ThrowOnError>({ url: '/api/v1/auth/sso-invitations', ...options });
@@ -136,18 +175,6 @@ export const updateSsoProvider = <ThrowOnError extends boolean = false>(options:
  * Check an organization's saved OIDC settings against its discovery document
  */
 export const checkSsoProviderDiscovery = <ThrowOnError extends boolean = false>(options: Options<CheckSsoProviderDiscoveryData, ThrowOnError>): RequestResult<CheckSsoProviderDiscoveryResponses, unknown, ThrowOnError> => (options.client ?? client).get<CheckSsoProviderDiscoveryResponses, unknown, ThrowOnError>({ url: '/api/v1/auth/sso-providers/{providerId}/discovery', ...options });
-
-/**
- * Update whether SSO sign-in can auto-link existing accounts by email
- */
-export const updateSsoProviderAutoLinking = <ThrowOnError extends boolean = false>(options: Options<UpdateSsoProviderAutoLinkingData, ThrowOnError>): RequestResult<UpdateSsoProviderAutoLinkingResponses, UpdateSsoProviderAutoLinkingErrors, ThrowOnError> => (options.client ?? client).patch<UpdateSsoProviderAutoLinkingResponses, UpdateSsoProviderAutoLinkingErrors, ThrowOnError>({
-    url: '/api/v1/auth/sso-providers/{providerId}/auto-linking',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
 
 /**
  * Delete an SSO invitation
@@ -409,6 +436,18 @@ export const getBackupSchedule = <ThrowOnError extends boolean = false>(options:
  */
 export const updateBackupSchedule = <ThrowOnError extends boolean = false>(options: Options<UpdateBackupScheduleData, ThrowOnError>): RequestResult<UpdateBackupScheduleResponses, UpdateBackupScheduleErrors, ThrowOnError> => (options.client ?? client).patch<UpdateBackupScheduleResponses, UpdateBackupScheduleErrors, ThrowOnError>({
     url: '/api/v1/backups/{shortId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Enable or pause a backup schedule without changing its other settings
+ */
+export const setBackupScheduleEnabled = <ThrowOnError extends boolean = false>(options: Options<SetBackupScheduleEnabledData, ThrowOnError>): RequestResult<SetBackupScheduleEnabledResponses, SetBackupScheduleEnabledErrors, ThrowOnError> => (options.client ?? client).patch<SetBackupScheduleEnabledResponses, SetBackupScheduleEnabledErrors, ThrowOnError>({
+    url: '/api/v1/backups/{shortId}/enabled',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -679,9 +718,28 @@ export const postApiV1AgentsEnroll = <ThrowOnError extends boolean = false>(opti
     }
 });
 
+export const maintainRemoteAgent = <ThrowOnError extends boolean = false>(options: Options<MaintainRemoteAgentData, ThrowOnError>): RequestResult<MaintainRemoteAgentResponses, MaintainRemoteAgentErrors, ThrowOnError> => (options.client ?? client).post<MaintainRemoteAgentResponses, MaintainRemoteAgentErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/agents/maintenance',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const requestAgentUpdate = <ThrowOnError extends boolean = false>(options: Options<RequestAgentUpdateData, ThrowOnError>): RequestResult<RequestAgentUpdateResponses, RequestAgentUpdateErrors, ThrowOnError> => (options.client ?? client).post<RequestAgentUpdateResponses, RequestAgentUpdateErrors, ThrowOnError>({
+    url: '/api/v1/agents/{agentId}/update',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
 export const deleteRemoteAgent = <ThrowOnError extends boolean = false>(options: Options<DeleteRemoteAgentData, ThrowOnError>): RequestResult<DeleteRemoteAgentResponses, unknown, ThrowOnError> => (options.client ?? client).delete<DeleteRemoteAgentResponses, unknown, ThrowOnError>({ url: '/api/v1/agents/{agentId}', ...options });
 
-export const listAgents = <ThrowOnError extends boolean = false>(options?: Options<ListAgentsData, ThrowOnError>): RequestResult<ListAgentsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListAgentsResponses, unknown, ThrowOnError>({ url: '/api/v1/agents', ...options });
+export const listAgents = <ThrowOnError extends boolean = false>(options?: Options<ListAgentsData, ThrowOnError>): RequestResult<ListAgentsResponses, ListAgentsErrors, ThrowOnError> => (options?.client ?? client).get<ListAgentsResponses, ListAgentsErrors, ThrowOnError>({ url: '/api/v1/agents', ...options });
 
 export const createRemoteAgent = <ThrowOnError extends boolean = false>(options: Options<CreateRemoteAgentData, ThrowOnError>): RequestResult<CreateRemoteAgentResponses, CreateRemoteAgentErrors, ThrowOnError> => (options.client ?? client).post<CreateRemoteAgentResponses, CreateRemoteAgentErrors, ThrowOnError>({
     url: '/api/v1/agents',

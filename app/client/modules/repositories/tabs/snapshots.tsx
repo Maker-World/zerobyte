@@ -13,7 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/cli
 import { Input } from "~/client/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/client/components/ui/select";
 import { Table, TableBody, TableCell, TableRow } from "~/client/components/ui/table";
-import type { BackupSchedule, Repository, Snapshot } from "~/client/lib/types";
+import type { BackupScheduleListItem, Repository, Snapshot } from "~/client/lib/types";
 import { cn } from "~/client/lib/utils";
 import { toast } from "sonner";
 import { useTranslation } from "~/client/lib/i18n";
@@ -21,7 +21,7 @@ import { useTranslation } from "~/client/lib/i18n";
 type Props = {
 	repository: Repository;
 	initialSnapshots?: Snapshot[];
-	initialBackupSchedules?: BackupSchedule[];
+	initialBackupSchedules?: BackupScheduleListItem[];
 };
 
 export const RepositorySnapshotsTabContent = ({ repository, initialSnapshots, initialBackupSchedules }: Props) => {

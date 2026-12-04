@@ -1,6 +1,7 @@
 import { db } from "~/server/db/db";
-import { ssoProvider, account, invitation, organization, sessionsTable, verification } from "~/server/db/schema";
-import { eq, and, inArray, gt } from "drizzle-orm";
+import { account, invitation, organization, sessionsTable, ssoProvider, verification } from "~/server/db/schema";
+import { and, eq, gt, inArray, ne, sql } from "drizzle-orm";
+import { hasRemainingSignInMethod } from "../auth/sign-in-methods";
 import { isReservedSsoProviderId } from "./utils/sso-provider-id";
 import { normalizeEmail } from "./utils/sso-context";
 import { parse as parseCookie } from "hono/utils/cookie";
@@ -62,13 +63,10 @@ class SsoService {
 		return { providers };
 	}
 
-	/**
-	 * Get an SSO provider by provider id
-	 */
 	async getSsoProviderById(providerId: string) {
 		return db.query.ssoProvider.findFirst({
 			where: { providerId },
-			columns: { id: true, providerId: true, organizationId: true, autoLinkMatchingEmails: true },
+			columns: { id: true, providerId: true, organizationId: true },
 		});
 	}
 
@@ -148,23 +146,73 @@ class SsoService {
 		});
 	}
 
+	async listProviderMetadata(organizationId: string) {
+		return db
+			.select({
+				providerId: ssoProvider.providerId,
+				type: sql<string>`case when ${ssoProvider.samlConfig} is not null then 'saml' else 'oidc' end`,
+				issuer: ssoProvider.issuer,
+				domain: ssoProvider.domain,
+				organizationId: ssoProvider.organizationId,
+			})
+			.from(ssoProvider)
+			.where(eq(ssoProvider.organizationId, organizationId));
+	}
+
+	async listAccountLinkProviders(userId: string, organizationId: string) {
+		const [providers, accounts] = await Promise.all([
+			db.query.ssoProvider.findMany({
+				where: { AND: [{ organizationId }, { oidcConfig: { isNotNull: true } }] },
+				columns: { providerId: true, issuer: true },
+				orderBy: { providerId: "asc" },
+			}),
+			db.query.account.findMany({ where: { userId }, columns: { providerId: true } }),
+		]);
+
+		const linkedProviderIds = new Set(accounts.map((entry) => entry.providerId));
+		return providers.map((provider) => ({
+			...provider,
+			linked: linkedProviderIds.has(provider.providerId),
+		}));
+	}
+
+	unlinkAccount(userId: string, organizationId: string, providerId: string) {
+		if (isReservedSsoProviderId(providerId)) return "unavailable";
+
+		return db.transaction(
+			(tx) => {
+				const provider = tx.query.ssoProvider
+					.findFirst({
+						where: { providerId, organizationId, oidcConfig: { isNotNull: true } },
+						columns: { id: true },
+					})
+					.sync();
+				const binding = tx.query.account
+					.findFirst({
+						where: { userId, providerId },
+						columns: { id: true },
+					})
+					.sync();
+
+				if (!provider || !binding) return "unavailable";
+
+				if (!hasRemainingSignInMethod(tx, userId, ne(account.providerId, providerId))) return "last-method";
+
+				tx.delete(account)
+					.where(and(eq(account.userId, userId), eq(account.providerId, providerId)))
+					.run();
+
+				return "unlinked";
+			},
+			{ behavior: "immediate" },
+		);
+	}
+
 	async getSsoProviderForOrganization(providerId: string, organizationId: string) {
 		return db.query.ssoProvider.findFirst({
 			where: { AND: [{ providerId }, { organizationId }] },
 			columns: { providerId: true, organizationId: true },
 		});
-	}
-
-	/**
-	 * Get trusted provider ids for organization auto-linking
-	 */
-	async getAutoLinkingSsoProviderIds(organizationId: string) {
-		const providers = await db.query.ssoProvider.findMany({
-			columns: { providerId: true },
-			where: { organizationId, autoLinkMatchingEmails: true },
-		});
-
-		return providers.map((provider) => provider.providerId);
 	}
 
 	getInvitationIntentTokenFromRequest(request?: Request | null) {
@@ -252,31 +300,6 @@ class SsoService {
 
 			return true;
 		});
-	}
-
-	/**
-	 * Get per-provider auto-linking setting for an organization
-	 */
-	async getSsoProviderAutoLinkingSettings(organizationId: string) {
-		const providers = await db.query.ssoProvider.findMany({
-			columns: { providerId: true, autoLinkMatchingEmails: true },
-			where: { organizationId },
-		});
-
-		return Object.fromEntries(providers.map((provider) => [provider.providerId, provider.autoLinkMatchingEmails]));
-	}
-
-	/**
-	 * Update per-provider auto-linking setting
-	 */
-	async updateSsoProviderAutoLinking(providerId: string, organizationId: string, enabled: boolean) {
-		const result = await db
-			.update(ssoProvider)
-			.set({ autoLinkMatchingEmails: enabled })
-			.where(and(eq(ssoProvider.providerId, providerId), eq(ssoProvider.organizationId, organizationId)))
-			.returning();
-
-		return result.length > 0;
 	}
 
 	/**

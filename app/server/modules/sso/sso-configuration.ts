@@ -11,14 +11,11 @@ import { resolveAuthBaseURL } from "~/server/lib/auth/request-base-url";
 
 type IsTrustedOrigin = (url: string) => boolean;
 
-const editableOidcConfigSchema = z.preprocess(
-	(value) => (typeof value === "string" ? JSON.parse(value) : value),
-	z.looseObject({
-		clientId: z.string(),
-		clientSecret: z.string().optional(),
-		discoveryEndpoint: z.string().optional(),
-	}),
-);
+const editableOidcConfigSchema = z.looseObject({
+	clientId: z.string(),
+	clientSecret: z.string().optional(),
+	discoveryEndpoint: z.string().optional(),
+});
 
 export async function checkSsoDiscovery(
 	issuer: string,
@@ -75,6 +72,26 @@ function findProvider(providerId: string, organizationId: string, query = db.que
 	}
 
 	return { ...provider, oidcConfig: editableOidcConfigSchema.parse(provider.oidcConfig) };
+}
+
+export function getSsoProviderIdentity(providerId: string, organizationId: string, query = db.query) {
+	const provider = query.ssoProvider
+		.findFirst({
+			where: { providerId, organizationId, oidcConfig: { isNotNull: true } },
+			columns: { id: true, issuer: true, oidcConfig: true },
+		})
+		.sync();
+	if (!provider) return null;
+
+	const oidc = editableOidcConfigSchema.safeParse(provider.oidcConfig);
+	if (!oidc.success) return null;
+
+	return {
+		id: provider.id,
+		issuer: provider.issuer,
+		clientId: oidc.data.clientId,
+		discoveryEndpoint: oidc.data.discoveryEndpoint ?? computeDiscoveryUrl(provider.issuer),
+	};
 }
 
 export function getSsoProviderDetails(providerId: string, organizationId: string, request: Request) {

@@ -1,11 +1,21 @@
+import { Trans } from "~/client/lib/i18n";
 import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
 import { listBackupSchedulesOptions } from "~/client/api-client/@tanstack/react-query.gen";
 import { backupTasksOptions } from "~/client/modules/backups/backup-tasks";
+import { BackupViewSwitch } from "~/client/modules/backups/components/backup-view-switch";
+import { BACKUPS_VIEWS, resolveBackupsView } from "~/client/modules/backups/lib/use-backups-view";
 import { BackupsPage } from "~/client/modules/backups/routes/backups";
 
 export const Route = createFileRoute("/(dashboard)/backups/")({
 	component: RouteComponent,
-	errorComponent: () => <div>Failed to load backups</div>,
+	errorComponent: () => (
+		<div>
+			<Trans k="releaseUi.settingsNavigation.failedToLoadBackups" />
+		</div>
+	),
+	validateSearch: z.object({ view: z.enum(BACKUPS_VIEWS).optional().catch(undefined) }),
+	beforeLoad: ({ search }) => ({ backupsView: resolveBackupsView(search.view) }),
 	loader: async ({ context }) => {
 		await Promise.all([
 			context.queryClient.ensureQueryData({
@@ -16,6 +26,7 @@ export const Route = createFileRoute("/(dashboard)/backups/")({
 	},
 	staticData: {
 		breadcrumb: (_match, t) => [{ label: t("nav.backupJobs") }],
+		headerActions: BackupViewSwitch,
 	},
 	head: () => ({
 		meta: [

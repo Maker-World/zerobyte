@@ -2,7 +2,7 @@ import { LifeBuoy, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { type AppContext } from "~/context";
 import { GridBackground } from "./grid-background";
-import { Button, buttonVariants } from "./ui/button";
+import { Button } from "./ui/button";
 import { SidebarProvider, SidebarTrigger } from "./ui/sidebar";
 import { AppSidebar } from "./app-sidebar";
 import { authClient } from "../lib/auth-client";
@@ -15,8 +15,10 @@ import { LanguageSwitcher } from "./language-switcher";
 import { PermissionsProvider, usePermissions } from "../hooks/use-permissions";
 import { useOrganizationContext } from "../hooks/use-org-context";
 import { RecoveryKeyReminder } from "./recovery-key-reminder";
+import { DashboardAgentUpdates } from "./dashboard-agent-updates";
 import { useSystemInfo } from "../hooks/use-system-info";
 import { useTranslation } from "~/client/lib/i18n";
+import { AppHeaderActions } from "./app-header-actions";
 
 type Props = {
 	loaderData: AppContext;
@@ -52,6 +54,7 @@ export function Layout({ loaderData }: Props) {
 							<div className="flex items-center gap-4 min-w-0">
 								<SidebarTrigger />
 								<AppBreadcrumb />
+								<AppHeaderActions />
 							</div>
 							{loaderData.user && (
 								<div className="flex items-center bg-card dark:bg-muted/30 border border-border/80 dark:border-border/50 px-2 py-1 rounded-full shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] dark:shadow-sm">
@@ -61,6 +64,7 @@ export function Layout({ loaderData }: Props) {
 										</span>
 									)}
 									<LanguageSwitcher />
+									<DashboardAgentUpdates />
 									<ThemeToggle />
 									{!isDesktop && (
 										<Tooltip>
@@ -80,19 +84,20 @@ export function Layout({ loaderData }: Props) {
 									)}
 									<Tooltip>
 										<TooltipTrigger asChild>
-											<a
-												href="https://github.com/nicotsx/zerobyte/issues/new/choose"
-												target="_blank"
-												rel="noreferrer"
-												className={buttonVariants({
-													variant: "ghost",
-													size: "icon",
-													className:
-														"relative overflow-hidden hidden lg:inline-flex rounded-full h-7 w-7 text-muted-foreground hover:text-foreground",
-												})}
+											<Button
+												asChild
+												variant="ghost"
+												size="icon"
+												className="relative overflow-hidden hidden lg:inline-flex rounded-full h-7 w-7 text-muted-foreground hover:text-foreground"
 											>
-												<LifeBuoy className="w-4 h-4" />
-											</a>
+												<a
+													href="https://github.com/nicotsx/zerobyte/issues/new/choose"
+													target="_blank"
+													rel="noreferrer"
+												>
+													<LifeBuoy className="w-4 h-4" />
+												</a>
+											</Button>
 										</TooltipTrigger>
 										<TooltipContent>{t("layout.reportIssue")}</TooltipContent>
 									</Tooltip>

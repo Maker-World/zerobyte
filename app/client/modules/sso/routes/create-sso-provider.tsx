@@ -10,7 +10,6 @@ import { ssoUrlSchema } from "~/lib/sso-configuration";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { updateSsoProviderAutoLinkingMutation } from "~/client/api-client/@tanstack/react-query.gen";
 import { Button } from "~/client/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/client/components/ui/card";
 import {
@@ -23,9 +22,7 @@ import {
 	FormMessage,
 } from "~/client/components/ui/form";
 import { Input } from "~/client/components/ui/input";
-import { Switch } from "~/client/components/ui/switch";
 import { authClient } from "~/client/lib/auth-client";
-import { parseError } from "~/client/lib/errors";
 import { useOrganizationContext } from "~/client/hooks/use-org-context";
 import { useTranslation } from "~/client/lib/i18n";
 
@@ -36,7 +33,6 @@ const ssoProviderSchema = z.object({
 	clientId: z.string().min(1),
 	clientSecret: z.string().min(1),
 	discoveryEndpoint: ssoUrlSchema,
-	linkMatchingEmails: z.boolean(),
 });
 
 type ProviderForm = z.infer<typeof ssoProviderSchema>;
@@ -59,15 +55,10 @@ export function CreateSsoProviderPage() {
 			clientId: "",
 			clientSecret: "",
 			discoveryEndpoint: "",
-			linkMatchingEmails: false,
 		},
 	});
 
 	const providerId = useWatch({ control: form.control, name: "providerId" });
-
-	const updateProviderAutoLinking = useMutation({
-		...updateSsoProviderAutoLinkingMutation(),
-	});
 
 	const registerProvider = useMutation({
 		mutationFn: async (formData: ProviderForm) => {
@@ -85,21 +76,10 @@ export function CreateSsoProviderPage() {
 			});
 
 			if (error) throw error;
-
-			await updateProviderAutoLinking
-				.mutateAsync({
-					path: { providerId: formData.providerId },
-					body: { enabled: formData.linkMatchingEmails },
-				})
-				.catch((updateError) => {
-					toast.warning(t("sso.createSsoProvider.autoLinkSettingCould"), {
-						description: parseError(updateError)?.message,
-					});
-				});
 		},
 		onSuccess: () => {
 			toast.success(t("sso.createSsoProvider.ssoProviderRegisteredSuccessfully"));
-			void navigate({ to: "/settings", search: { scope: "organization" } });
+			void navigate({ to: "/settings/organization/sso" });
 		},
 		onError: (error) => {
 			toast.error(t("sso.createSsoProvider.failedToRegisterProvider"), { description: error.message });
@@ -107,7 +87,7 @@ export function CreateSsoProviderPage() {
 	});
 
 	return (
-		<div className="container mx-auto space-y-6">
+		<div className="mx-auto w-full max-w-5xl space-y-6">
 			<Card>
 				<CardHeader>
 					<div className="flex items-center gap-3">
@@ -260,31 +240,6 @@ export function CreateSsoProviderPage() {
 									)}
 								/>
 							</div>
-
-							<FormField
-								control={form.control}
-								name="linkMatchingEmails"
-								render={({ field }) => (
-									<FormItem className="rounded-md border p-4">
-										<div className="flex items-start justify-between gap-4">
-											<div className="space-y-1">
-												<FormLabel>{t("sso.createSsoProvider.linkMatchingEmailsTo")}</FormLabel>
-												<FormDescription>
-													{t("sso.createSsoProvider.ifEnabledUsersWho")}
-												</FormDescription>
-											</div>
-											<FormControl>
-												<Switch
-													checked={field.value}
-													onCheckedChange={field.onChange}
-													disabled={registerProvider.isPending}
-												/>
-											</FormControl>
-										</div>
-										<FormMessage />
-									</FormItem>
-								)}
-							/>
 						</form>
 					</Form>
 
@@ -292,7 +247,7 @@ export function CreateSsoProviderPage() {
 						<Button
 							type="button"
 							variant="secondary"
-							onClick={() => void navigate({ to: "/settings", search: { scope: "organization" } })}
+							onClick={() => void navigate({ to: "/settings/organization/sso" })}
 						>
 							{t("common.cancel")}
 						</Button>

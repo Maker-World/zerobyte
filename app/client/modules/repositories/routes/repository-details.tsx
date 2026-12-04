@@ -10,6 +10,7 @@ import {
 	startDoctorMutation,
 	unlockRepositoryMutation,
 } from "~/client/api-client/@tanstack/react-query.gen";
+import { TimeAgo } from "~/client/components/time-ago";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -33,7 +34,7 @@ import { Separator } from "~/client/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/client/components/ui/tabs";
 import { parseError } from "~/client/lib/errors";
 import { cn } from "~/client/lib/utils";
-import type { BackupSchedule, Snapshot } from "~/client/lib/types";
+import type { BackupScheduleListItem, Snapshot } from "~/client/lib/types";
 import type { GetRepositoryStatsResponse } from "~/client/api-client/types.gen";
 import { useRepositoryDoctorTask } from "../doctor-tasks";
 import { RepositoryInfoTabContent } from "../tabs/info";
@@ -49,11 +50,11 @@ export default function RepositoryDetailsPage({
 }: {
 	repositoryId: string;
 	initialSnapshots?: Snapshot[];
-	initialBackupSchedules?: BackupSchedule[];
+	initialBackupSchedules?: BackupScheduleListItem[];
 	initialStats?: GetRepositoryStatsResponse;
 }) {
 	const { t } = useTranslation();
-	const { formatDateTime, formatTimeAgo } = useTimeFormat();
+	const { formatDateTime } = useTimeFormat();
 	const navigate = useNavigate();
 	const { tab } = useSearch({ from: "/(dashboard)/repositories/$repositoryId/" });
 	const activeTab = tab || "info";
@@ -142,10 +143,12 @@ export default function RepositoryDetailsPage({
 									)}
 								</div>
 								<p className="text-sm text-muted-foreground mt-0.5">
-									{t("repositories.repositoryDetails.createdLastChecked", {
-										dateTime: formatDateTime(repository.createdAt),
-										timeAgo: formatTimeAgo(repository.lastChecked),
+									{t("releaseUi.backupJobsTable.createdAt", {
+										date: formatDateTime(repository.createdAt),
 									})}
+									{" · "}
+									{t("releaseUi.backupJobsTable.lastChecked")}{" "}
+									<TimeAgo date={repository.lastChecked} />
 								</p>
 							</div>
 						</div>

@@ -1,11 +1,11 @@
 # renovate: datasource=github-releases depName=restic/restic versioning=semver extractVersion=^v?(?<version>.+)$
-ARG RESTIC_VERSION="0.19.1"
+ARG RESTIC_VERSION="0.20.0"
 # renovate: datasource=github-releases depName=rclone/rclone versioning=semver extractVersion=^v?(?<version>.+)$
-ARG RCLONE_VERSION="1.75.2"
+ARG RCLONE_VERSION="1.76.0"
 # renovate: datasource=github-releases depName=nicholas-fedor/shoutrrr versioning=semver extractVersion=^v?(?<version>.+)$
-ARG SHOUTRRR_VERSION="0.23.0"
+ARG SHOUTRRR_VERSION="0.25.1"
 
-FROM oven/bun:1.4.4-alpine@sha256:4cf82f5686b196504fe119db3fcd9185b191f82ece82c40680e597228ec6070a AS base
+FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS base
 
 ARG RESTIC_VERSION
 ARG RCLONE_VERSION
@@ -114,7 +114,7 @@ CMD ["bun", "run", "dev"]
 # ------------------------------
 # The build output is platform-independent JavaScript, so the app is always built on the native build platform.
 # This keeps Bun out of QEMU emulation, where it is very slow or stalls, when producing images for other architectures.
-FROM --platform=$BUILDPLATFORM oven/bun:1.4.4-alpine@sha256:4cf82f5686b196504fe119db3fcd9185b191f82ece82c40680e597228ec6070a AS builder
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS builder
 
 ARG RESTIC_VERSION
 ARG RCLONE_VERSION

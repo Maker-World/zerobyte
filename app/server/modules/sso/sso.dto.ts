@@ -48,7 +48,6 @@ const ssoSettingsResponse = z.object({
 			type: z.string(),
 			issuer: z.string(),
 			domain: z.string(),
-			autoLinkMatchingEmails: z.boolean(),
 			organizationId: z.string().nullable(),
 		})
 		.array(),
@@ -93,6 +92,101 @@ export const getUserSsoInvitationsDto = describeRoute({
 					schema: resolver(userSsoInvitationsResponse),
 				},
 			},
+		},
+	},
+});
+
+export const getSsoAccountLinkProvidersDto = describeRoute({
+	description: "List OIDC providers the current user can link to in their active organization",
+	operationId: "getSsoAccountLinkProviders",
+	tags: ["Auth"],
+	responses: {
+		200: {
+			description: "Account linking providers",
+			content: {
+				"application/json": {
+					schema: resolver(
+						z.array(z.object({ providerId: z.string(), issuer: z.string(), linked: z.boolean() })),
+					),
+				},
+			},
+		},
+	},
+});
+
+export const startSsoAccountLinkBody = z.strictObject({ providerId: z.string().min(1) });
+
+export const startSsoAccountLinkDto = describeRoute({
+	description: "Start linking an OIDC provider to the signed-in account",
+	operationId: "startSsoAccountLink",
+	tags: ["Auth"],
+	responses: {
+		200: {
+			description: "Identity provider authorization URL",
+			content: { "application/json": { schema: resolver(z.object({ url: z.string() })) } },
+		},
+		400: { description: "The provider is unavailable or already linked" },
+		401: { description: "Browser session required" },
+	},
+});
+
+export const getSsoAccountLinkConfirmationDto = describeRoute({
+	description: "Get the verified provider account awaiting confirmation in the initiating browser session",
+	operationId: "getSsoAccountLinkConfirmation",
+	tags: ["Auth"],
+	responses: {
+		200: {
+			description: "Provider account awaiting confirmation",
+			content: {
+				"application/json": {
+					schema: resolver(
+						z.object({
+							providerId: z.string(),
+							issuer: z.string(),
+							email: z.string(),
+						}),
+					),
+				},
+			},
+		},
+		401: { description: "Browser session required" },
+		404: { description: "The link attempt is unavailable" },
+	},
+});
+
+export const confirmSsoAccountLinkDto = describeRoute({
+	description: "Confirm linking the verified provider account to the signed-in account",
+	operationId: "confirmSsoAccountLink",
+	tags: ["Auth"],
+	responses: {
+		200: {
+			description: "Provider account linked",
+			content: { "application/json": { schema: resolver(z.object({ success: z.boolean() })) } },
+		},
+		401: { description: "Browser session required" },
+		404: { description: "The link attempt is unavailable" },
+		409: { description: "The provider or provider account is already linked" },
+	},
+});
+
+export const unlinkSsoAccountDto = describeRoute({
+	description: "Remove an OIDC sign-in method from the signed-in account",
+	operationId: "unlinkSsoAccount",
+	tags: ["Auth"],
+	responses: {
+		200: {
+			description: "Provider account unlinked",
+			content: { "application/json": { schema: resolver(z.object({ success: z.boolean() })) } },
+		},
+		401: { description: "Browser session required" },
+		403: {
+			description: "A recent sign-in is required",
+			content: { "application/json": { schema: resolver(z.object({ message: z.string() })) } },
+		},
+		404: { description: "Linked provider account not found" },
+		409: {
+			description: "The user needs another sign-in method before unlinking",
+			content: { "application/json": { schema: resolver(z.object({ message: z.string() })) } },
 		},
 	},
 });
@@ -148,27 +242,6 @@ export const deleteSsoInvitationDto = describeRoute({
 		},
 		403: {
 			description: "Forbidden",
-		},
-	},
-});
-
-export const updateSsoProviderAutoLinkingBody = z.object({
-	enabled: z.boolean(),
-});
-
-export const updateSsoProviderAutoLinkingDto = describeRoute({
-	description: "Update whether SSO sign-in can auto-link existing accounts by email",
-	operationId: "updateSsoProviderAutoLinking",
-	tags: ["Auth"],
-	responses: {
-		200: {
-			description: "SSO provider auto-linking setting updated successfully",
-		},
-		403: {
-			description: "Forbidden",
-		},
-		404: {
-			description: "Provider not found",
 		},
 	},
 });

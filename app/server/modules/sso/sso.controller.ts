@@ -2,6 +2,7 @@ import { updateSsoProviderBody } from "~/lib/sso-configuration";
 import { checkSsoProviderDiscovery, getSsoProviderDetails, updateSsoProvider } from "./sso-configuration";
 import { Hono } from "hono";
 import { validator } from "hono-openapi";
+import { z } from "zod";
 import {
 	type PublicSsoProvidersDto,
 	getSsoProviderDetailsDto,
@@ -14,11 +15,21 @@ import {
 	getPublicSsoProvidersDto,
 	getSsoSettingsDto,
 	getUserSsoInvitationsDto,
+	getSsoAccountLinkProvidersDto,
+	startSsoAccountLinkBody,
+	startSsoAccountLinkDto,
+	getSsoAccountLinkConfirmationDto,
+	confirmSsoAccountLinkDto,
+	unlinkSsoAccountDto,
 	startInvitationSsoVerificationBody,
 	startInvitationSsoVerificationDto,
-	updateSsoProviderAutoLinkingBody,
-	updateSsoProviderAutoLinkingDto,
 } from "./sso.dto";
+import {
+	SSO_ACCOUNT_LINK_RETURN_PATH,
+	confirmSsoAccountLink,
+	getSsoAccountLinkConfirmation,
+	startSsoAccountLink,
+} from "./sso-account-link";
 import { SSO_INVITATION_INTENT_COOKIE, ssoService } from "./sso.service";
 import { requireAuth, requireBrowserSession, requirePermission, requireRuntimeFeature } from "../auth/auth.middleware";
 import { auth } from "~/server/lib/auth";
@@ -27,6 +38,8 @@ import { config } from "~/server/core/config";
 import { setCookie } from "hono/cookie";
 import { normalizeEmail } from "./utils/sso-context";
 import { serverHasRuntimeFeature } from "~/server/lib/permission-service";
+
+const accountLinkParams = z.object({ linkId: z.uuid() });
 
 export const ssoController = new Hono()
 	.get("/sso-providers", getPublicSsoProvidersDto, async (c) => {
@@ -45,23 +58,13 @@ export const ssoController = new Hono()
 			return c.json<SsoSettingsDto>({ providers: [], invitations: [] });
 		}
 
-		const [providersData, invitationsData, autoLinkingSettings] = await Promise.all([
-			auth.api.listSSOProviders({ headers, query: { organizationId: activeOrganizationId } }),
+		const [providers, invitationsData] = await Promise.all([
+			ssoService.listProviderMetadata(activeOrganizationId),
 			auth.api.listInvitations({ headers, query: { organizationId: activeOrganizationId } }),
-			ssoService.getSsoProviderAutoLinkingSettings(activeOrganizationId),
 		]);
 
 		return c.json<SsoSettingsDto>({
-			providers: providersData.providers
-				.map((provider) => ({
-					providerId: provider.providerId,
-					type: provider.type,
-					issuer: provider.issuer,
-					domain: provider.domain,
-					autoLinkMatchingEmails: autoLinkingSettings[provider.providerId] ?? false,
-					organizationId: provider.organizationId,
-				}))
-				.filter((p) => p.organizationId === activeOrganizationId),
+			providers,
 			invitations: invitationsData.map((invitation) => ({
 				id: invitation.id,
 				email: invitation.email,
@@ -71,6 +74,136 @@ export const ssoController = new Hono()
 			})),
 		});
 	})
+	.get(
+		"/sso-account-links",
+		requireAuth,
+		requireRuntimeFeature("ssoManagement"),
+		requireBrowserSession,
+		getSsoAccountLinkProvidersDto,
+		async (c) => {
+			const providers = await ssoService.listAccountLinkProviders(c.get("user").id, c.get("organizationId"));
+
+			return c.json(providers);
+		},
+	)
+	.post(
+		"/sso-account-links",
+		requireAuth,
+		requireRuntimeFeature("ssoManagement"),
+		requireBrowserSession,
+		startSsoAccountLinkDto,
+		validator("json", startSsoAccountLinkBody),
+		async (c) => {
+			const headers = c.req.raw.headers;
+			const session = await auth.api.getSession({ headers, query: { disableCookieCache: true } });
+			if (!session || session.session.impersonatedBy || session.user.id !== c.get("user").id) {
+				return c.json({ message: "Sign in to your account to link SSO" }, 401);
+			}
+
+			const organizationId = c.get("organizationId");
+			const { providerId } = c.req.valid("json");
+
+			const email = normalizeEmail(session.user.email);
+			const response = await startSsoAccountLink(
+				{ userId: session.user.id, sessionId: session.session.id, email, organizationId, providerId },
+				(linkId) =>
+					auth.api.signInSSO({
+						request: c.req.raw,
+						headers,
+						asResponse: true,
+						body: {
+							providerId,
+							providerType: "oidc",
+							loginHint: email,
+							callbackURL: SSO_ACCOUNT_LINK_RETURN_PATH,
+							errorCallbackURL: `${SSO_ACCOUNT_LINK_RETURN_PATH}?ssoLinkId=${linkId}`,
+						},
+					}),
+			);
+
+			return response ?? c.json({ message: "This SSO provider is unavailable or already linked" }, 400);
+		},
+	)
+
+	.get(
+		"/sso-account-links/:linkId",
+		requireAuth,
+		requireRuntimeFeature("ssoManagement"),
+		requireBrowserSession,
+		getSsoAccountLinkConfirmationDto,
+		validator("param", accountLinkParams),
+		(c) => {
+			const grant = c.get("authorizationGrant");
+			if (grant.kind !== "session") return c.json({ message: "Browser session required" }, 401);
+
+			const { linkId } = c.req.valid("param");
+			const confirmation = getSsoAccountLinkConfirmation(linkId, grant.token);
+			if (!confirmation)
+				return c.json({ message: "This SSO link attempt is unavailable. Start a new link." }, 404);
+
+			c.header("Cache-Control", "no-store");
+			return c.json(confirmation);
+		},
+	)
+	.post(
+		"/sso-account-links/:linkId",
+		requireAuth,
+		requireRuntimeFeature("ssoManagement"),
+		requireBrowserSession,
+		confirmSsoAccountLinkDto,
+		validator("param", accountLinkParams),
+		validator("json", z.strictObject({})),
+		(c) => {
+			const grant = c.get("authorizationGrant");
+			if (grant.kind !== "session") return c.json({ message: "Browser session required" }, 401);
+
+			const { linkId } = c.req.valid("param");
+			const result = confirmSsoAccountLink(linkId, grant.token);
+			if (result === "unavailable") {
+				return c.json({ message: "This SSO link attempt is unavailable. Start a new link." }, 404);
+			}
+			if (result === "already-linked") {
+				return c.json({ message: "This provider or provider account is already linked." }, 409);
+			}
+
+			return c.json({ success: true });
+		},
+	)
+
+	.delete(
+		"/sso-account-links/providers/:providerId",
+		requireAuth,
+		requireRuntimeFeature("ssoManagement"),
+		requireBrowserSession,
+		unlinkSsoAccountDto,
+		async (c) => {
+			const session = await auth.api.getSession({
+				headers: c.req.raw.headers,
+				query: { disableCookieCache: true },
+			});
+			if (!session || session.session.impersonatedBy || session.user.id !== c.get("user").id) {
+				return c.json({ message: "Sign in to your account to unlink SSO" }, 401);
+			}
+
+			const { sessionConfig } = await auth.$context;
+			const freshAgeMs = sessionConfig.freshAge * 1_000;
+			if (freshAgeMs !== 0 && Date.now() - session.session.createdAt.getTime() >= freshAgeMs) {
+				return c.json({ message: "Sign in again before unlinking this provider." }, 403);
+			}
+
+			const result = ssoService.unlinkAccount(
+				session.user.id,
+				c.get("organizationId"),
+				c.req.param("providerId"),
+			);
+			if (result === "unavailable") return c.json({ message: "Linked provider account not found" }, 404);
+			if (result === "last-method") {
+				return c.json({ message: "Add another sign-in method before unlinking this provider." }, 409);
+			}
+
+			return c.json({ success: true });
+		},
+	)
 	.get(
 		"/sso-invitations",
 		requireAuth,
@@ -173,26 +306,6 @@ export const ssoController = new Hono()
 			const deleted = await ssoService.deleteSsoProvider(providerId, organizationId);
 
 			if (!deleted) {
-				return c.json({ message: "Provider not found" }, 404);
-			}
-
-			return c.json({ success: true });
-		},
-	)
-	.patch(
-		"/sso-providers/:providerId/auto-linking",
-		requireAuth,
-		requirePermission("sso.manage"),
-		updateSsoProviderAutoLinkingDto,
-		validator("json", updateSsoProviderAutoLinkingBody),
-		async (c) => {
-			const providerId = c.req.param("providerId");
-			const organizationId = c.get("organizationId");
-			const { enabled } = c.req.valid("json");
-
-			const updated = await ssoService.updateSsoProviderAutoLinking(providerId, organizationId, enabled);
-
-			if (!updated) {
 				return c.json({ message: "Provider not found" }, 404);
 			}
 

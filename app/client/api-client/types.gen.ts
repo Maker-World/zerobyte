@@ -68,7 +68,7 @@ export type DeleteUserAccountErrors = {
      */
     404: unknown;
     /**
-     * Cannot delete the last account
+     * The user needs another sign-in method before removal
      */
     409: unknown;
 };
@@ -339,7 +339,6 @@ export type GetSsoSettingsResponses = {
             type: string;
             issuer: string;
             domain: string;
-            autoLinkMatchingEmails: boolean;
             organizationId: string | null;
         }>;
         invitations: Array<{
@@ -353,6 +352,192 @@ export type GetSsoSettingsResponses = {
 };
 
 export type GetSsoSettingsResponse = GetSsoSettingsResponses[keyof GetSsoSettingsResponses];
+
+export type GetSsoAccountLinkProvidersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/sso-account-links';
+};
+
+export type GetSsoAccountLinkProvidersResponses = {
+    /**
+     * Account linking providers
+     */
+    200: Array<{
+        providerId: string;
+        issuer: string;
+        linked: boolean;
+    }>;
+};
+
+export type GetSsoAccountLinkProvidersResponse = GetSsoAccountLinkProvidersResponses[keyof GetSsoAccountLinkProvidersResponses];
+
+export type StartSsoAccountLinkData = {
+    body: {
+        providerId: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/sso-account-links';
+};
+
+export type StartSsoAccountLinkErrors = {
+    /**
+     * The provider is unavailable or already linked
+     */
+    400: unknown;
+    /**
+     * Browser session required
+     */
+    401: unknown;
+};
+
+export type StartSsoAccountLinkResponses = {
+    /**
+     * Identity provider authorization URL
+     */
+    200: {
+        url: string;
+    };
+};
+
+export type StartSsoAccountLinkResponse = StartSsoAccountLinkResponses[keyof StartSsoAccountLinkResponses];
+
+export type GetSsoAccountLinkConfirmationData = {
+    body?: never;
+    path: {
+        linkId: string;
+    };
+    query?: never;
+    url: '/api/v1/auth/sso-account-links/{linkId}';
+};
+
+export type GetSsoAccountLinkConfirmationErrors = {
+    /**
+     * Validation Error
+     */
+    400: {
+        success: false;
+        error: Array<unknown>;
+        data: unknown;
+    };
+    /**
+     * Browser session required
+     */
+    401: unknown;
+    /**
+     * The link attempt is unavailable
+     */
+    404: unknown;
+};
+
+export type GetSsoAccountLinkConfirmationError = GetSsoAccountLinkConfirmationErrors[keyof GetSsoAccountLinkConfirmationErrors];
+
+export type GetSsoAccountLinkConfirmationResponses = {
+    /**
+     * Provider account awaiting confirmation
+     */
+    200: {
+        providerId: string;
+        issuer: string;
+        email: string;
+    };
+};
+
+export type GetSsoAccountLinkConfirmationResponse = GetSsoAccountLinkConfirmationResponses[keyof GetSsoAccountLinkConfirmationResponses];
+
+export type ConfirmSsoAccountLinkData = {
+    body?: {
+        [key: string]: never;
+    };
+    path: {
+        linkId: string;
+    };
+    query?: never;
+    url: '/api/v1/auth/sso-account-links/{linkId}';
+};
+
+export type ConfirmSsoAccountLinkErrors = {
+    /**
+     * Validation Error
+     */
+    400: {
+        success: false;
+        error: Array<unknown>;
+        data: unknown;
+    };
+    /**
+     * Browser session required
+     */
+    401: unknown;
+    /**
+     * The link attempt is unavailable
+     */
+    404: unknown;
+    /**
+     * The provider or provider account is already linked
+     */
+    409: unknown;
+};
+
+export type ConfirmSsoAccountLinkError = ConfirmSsoAccountLinkErrors[keyof ConfirmSsoAccountLinkErrors];
+
+export type ConfirmSsoAccountLinkResponses = {
+    /**
+     * Provider account linked
+     */
+    200: {
+        success: boolean;
+    };
+};
+
+export type ConfirmSsoAccountLinkResponse = ConfirmSsoAccountLinkResponses[keyof ConfirmSsoAccountLinkResponses];
+
+export type UnlinkSsoAccountData = {
+    body?: never;
+    path: {
+        providerId: string;
+    };
+    query?: never;
+    url: '/api/v1/auth/sso-account-links/providers/{providerId}';
+};
+
+export type UnlinkSsoAccountErrors = {
+    /**
+     * Browser session required
+     */
+    401: unknown;
+    /**
+     * A recent sign-in is required
+     */
+    403: {
+        message: string;
+    };
+    /**
+     * Linked provider account not found
+     */
+    404: unknown;
+    /**
+     * The user needs another sign-in method before unlinking
+     */
+    409: {
+        message: string;
+    };
+};
+
+export type UnlinkSsoAccountError = UnlinkSsoAccountErrors[keyof UnlinkSsoAccountErrors];
+
+export type UnlinkSsoAccountResponses = {
+    /**
+     * Provider account unlinked
+     */
+    200: {
+        success: boolean;
+    };
+};
+
+export type UnlinkSsoAccountResponse = UnlinkSsoAccountResponses[keyof UnlinkSsoAccountResponses];
 
 export type GetUserSsoInvitationsData = {
     body?: never;
@@ -468,7 +653,7 @@ export type GetSsoProviderDetailsResponses = {
 export type GetSsoProviderDetailsResponse = GetSsoProviderDetailsResponses[keyof GetSsoProviderDetailsResponses];
 
 export type UpdateSsoProviderData = {
-    body: {
+    body?: {
         issuer?: string;
         domain?: string;
         discoveryEndpoint?: string;
@@ -528,45 +713,6 @@ export type CheckSsoProviderDiscoveryResponses = {
 
 export type CheckSsoProviderDiscoveryResponse = CheckSsoProviderDiscoveryResponses[keyof CheckSsoProviderDiscoveryResponses];
 
-export type UpdateSsoProviderAutoLinkingData = {
-    body: {
-        enabled: boolean;
-    };
-    path: {
-        providerId: string;
-    };
-    query?: never;
-    url: '/api/v1/auth/sso-providers/{providerId}/auto-linking';
-};
-
-export type UpdateSsoProviderAutoLinkingErrors = {
-    /**
-     * Validation Error
-     */
-    400: {
-        success: false;
-        error: Array<unknown>;
-        data: unknown;
-    };
-    /**
-     * Forbidden
-     */
-    403: unknown;
-    /**
-     * Provider not found
-     */
-    404: unknown;
-};
-
-export type UpdateSsoProviderAutoLinkingError = UpdateSsoProviderAutoLinkingErrors[keyof UpdateSsoProviderAutoLinkingErrors];
-
-export type UpdateSsoProviderAutoLinkingResponses = {
-    /**
-     * SSO provider auto-linking setting updated successfully
-     */
-    200: unknown;
-};
-
 export type DeleteSsoInvitationData = {
     body?: never;
     path: {
@@ -609,7 +755,7 @@ export type ListVolumesResponses = {
             backend: 'nfs';
             server: string;
             exportPath: string;
-            port?: string | number;
+            port: number;
             version: '3' | '4' | '4.1';
             readOnly?: boolean;
         } | {
@@ -619,10 +765,10 @@ export type ListVolumesResponses = {
             username?: string;
             password?: string;
             guest?: boolean;
-            mapToContainerUidGid?: boolean;
-            vers?: '1.0' | '2.0' | '2.1' | '3.0' | 'auto';
+            mapToContainerUidGid: boolean;
+            vers: '1.0' | '2.0' | '2.1' | '3.0' | 'auto';
             domain?: string;
-            port?: string | number;
+            port: number;
             readOnly?: boolean;
         } | {
             backend: 'webdav';
@@ -630,7 +776,7 @@ export type ListVolumesResponses = {
             path: string;
             username?: string;
             password?: string;
-            port?: string | number;
+            port: number;
             readOnly?: boolean;
             ssl?: boolean;
         } | {
@@ -645,16 +791,16 @@ export type ListVolumesResponses = {
         } | {
             backend: 'sftp';
             host: string;
-            port?: string | number;
+            port: number;
             username: string;
             password?: string;
             privateKey?: string;
             path: string;
             readOnly?: boolean;
-            skipHostKeyCheck?: boolean;
+            skipHostKeyCheck: boolean;
             knownHosts?: string;
-            allowLegacySshRsa?: boolean;
-            allowUnsafeSymlinkTargets?: boolean;
+            allowLegacySshRsa: boolean;
+            allowUnsafeSymlinkTargets: boolean;
         };
         createdAt: number;
         updatedAt: number;
@@ -788,7 +934,7 @@ export type CreateVolumeResponses = {
             backend: 'nfs';
             server: string;
             exportPath: string;
-            port?: string | number;
+            port: number;
             version: '3' | '4' | '4.1';
             readOnly?: boolean;
         } | {
@@ -798,10 +944,10 @@ export type CreateVolumeResponses = {
             username?: string;
             password?: string;
             guest?: boolean;
-            mapToContainerUidGid?: boolean;
-            vers?: '1.0' | '2.0' | '2.1' | '3.0' | 'auto';
+            mapToContainerUidGid: boolean;
+            vers: '1.0' | '2.0' | '2.1' | '3.0' | 'auto';
             domain?: string;
-            port?: string | number;
+            port: number;
             readOnly?: boolean;
         } | {
             backend: 'webdav';
@@ -809,7 +955,7 @@ export type CreateVolumeResponses = {
             path: string;
             username?: string;
             password?: string;
-            port?: string | number;
+            port: number;
             readOnly?: boolean;
             ssl?: boolean;
         } | {
@@ -824,16 +970,16 @@ export type CreateVolumeResponses = {
         } | {
             backend: 'sftp';
             host: string;
-            port?: string | number;
+            port: number;
             username: string;
             password?: string;
             privateKey?: string;
             path: string;
             readOnly?: boolean;
-            skipHostKeyCheck?: boolean;
+            skipHostKeyCheck: boolean;
             knownHosts?: string;
-            allowLegacySshRsa?: boolean;
-            allowUnsafeSymlinkTargets?: boolean;
+            allowLegacySshRsa: boolean;
+            allowUnsafeSymlinkTargets: boolean;
         };
         createdAt: number;
         updatedAt: number;
@@ -1036,7 +1182,7 @@ export type GetVolumeResponses = {
                 backend: 'nfs';
                 server: string;
                 exportPath: string;
-                port?: string | number;
+                port: number;
                 version: '3' | '4' | '4.1';
                 readOnly?: boolean;
             } | {
@@ -1046,10 +1192,10 @@ export type GetVolumeResponses = {
                 username?: string;
                 password?: string;
                 guest?: boolean;
-                mapToContainerUidGid?: boolean;
-                vers?: '1.0' | '2.0' | '2.1' | '3.0' | 'auto';
+                mapToContainerUidGid: boolean;
+                vers: '1.0' | '2.0' | '2.1' | '3.0' | 'auto';
                 domain?: string;
-                port?: string | number;
+                port: number;
                 readOnly?: boolean;
             } | {
                 backend: 'webdav';
@@ -1057,7 +1203,7 @@ export type GetVolumeResponses = {
                 path: string;
                 username?: string;
                 password?: string;
-                port?: string | number;
+                port: number;
                 readOnly?: boolean;
                 ssl?: boolean;
             } | {
@@ -1072,16 +1218,16 @@ export type GetVolumeResponses = {
             } | {
                 backend: 'sftp';
                 host: string;
-                port?: string | number;
+                port: number;
                 username: string;
                 password?: string;
                 privateKey?: string;
                 path: string;
                 readOnly?: boolean;
-                skipHostKeyCheck?: boolean;
+                skipHostKeyCheck: boolean;
                 knownHosts?: string;
-                allowLegacySshRsa?: boolean;
-                allowUnsafeSymlinkTargets?: boolean;
+                allowLegacySshRsa: boolean;
+                allowUnsafeSymlinkTargets: boolean;
             };
             createdAt: number;
             updatedAt: number;
@@ -1130,7 +1276,7 @@ export type GetVolumeResponses = {
 export type GetVolumeResponse = GetVolumeResponses[keyof GetVolumeResponses];
 
 export type UpdateVolumeData = {
-    body: {
+    body?: {
         name?: string;
         autoRemount?: boolean;
         config?: {
@@ -1224,7 +1370,7 @@ export type UpdateVolumeResponses = {
             backend: 'nfs';
             server: string;
             exportPath: string;
-            port?: string | number;
+            port: number;
             version: '3' | '4' | '4.1';
             readOnly?: boolean;
         } | {
@@ -1234,10 +1380,10 @@ export type UpdateVolumeResponses = {
             username?: string;
             password?: string;
             guest?: boolean;
-            mapToContainerUidGid?: boolean;
-            vers?: '1.0' | '2.0' | '2.1' | '3.0' | 'auto';
+            mapToContainerUidGid: boolean;
+            vers: '1.0' | '2.0' | '2.1' | '3.0' | 'auto';
             domain?: string;
-            port?: string | number;
+            port: number;
             readOnly?: boolean;
         } | {
             backend: 'webdav';
@@ -1245,7 +1391,7 @@ export type UpdateVolumeResponses = {
             path: string;
             username?: string;
             password?: string;
-            port?: string | number;
+            port: number;
             readOnly?: boolean;
             ssl?: boolean;
         } | {
@@ -1260,16 +1406,16 @@ export type UpdateVolumeResponses = {
         } | {
             backend: 'sftp';
             host: string;
-            port?: string | number;
+            port: number;
             username: string;
             password?: string;
             privateKey?: string;
             path: string;
             readOnly?: boolean;
-            skipHostKeyCheck?: boolean;
+            skipHostKeyCheck: boolean;
             knownHosts?: string;
-            allowLegacySshRsa?: boolean;
-            allowUnsafeSymlinkTargets?: boolean;
+            allowLegacySshRsa: boolean;
+            allowUnsafeSymlinkTargets: boolean;
         };
         createdAt: number;
         updatedAt: number;
@@ -1495,14 +1641,14 @@ export type ListRepositoriesResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'r2';
@@ -1515,14 +1661,14 @@ export type ListRepositoriesResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'local';
@@ -1532,14 +1678,14 @@ export type ListRepositoriesResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'gcs';
@@ -1551,14 +1697,14 @@ export type ListRepositoriesResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'azure';
@@ -1571,14 +1717,14 @@ export type ListRepositoriesResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'rclone';
@@ -1589,14 +1735,14 @@ export type ListRepositoriesResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'rest';
@@ -1609,38 +1755,38 @@ export type ListRepositoriesResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'sftp';
             host: string;
-            port?: string | number;
+            port: number;
             user: string;
             path: string;
             privateKey: string;
-            skipHostKeyCheck?: boolean;
+            skipHostKeyCheck: boolean;
             knownHosts?: string;
-            allowLegacySshRsa?: boolean;
+            allowLegacySshRsa: boolean;
             isExistingRepository?: boolean;
             customPassword?: string;
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         };
         compressionMode: 'off' | 'auto' | 'max' | null;
@@ -1933,14 +2079,14 @@ export type GetRepositoryResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'r2';
@@ -1953,14 +2099,14 @@ export type GetRepositoryResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'local';
@@ -1970,14 +2116,14 @@ export type GetRepositoryResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'gcs';
@@ -1989,14 +2135,14 @@ export type GetRepositoryResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'azure';
@@ -2009,14 +2155,14 @@ export type GetRepositoryResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'rclone';
@@ -2027,14 +2173,14 @@ export type GetRepositoryResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'rest';
@@ -2047,38 +2193,38 @@ export type GetRepositoryResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'sftp';
             host: string;
-            port?: string | number;
+            port: number;
             user: string;
             path: string;
             privateKey: string;
-            skipHostKeyCheck?: boolean;
+            skipHostKeyCheck: boolean;
             knownHosts?: string;
-            allowLegacySshRsa?: boolean;
+            allowLegacySshRsa: boolean;
             isExistingRepository?: boolean;
             customPassword?: string;
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         };
         compressionMode: 'off' | 'auto' | 'max' | null;
@@ -2104,7 +2250,7 @@ export type GetRepositoryResponses = {
 export type GetRepositoryResponse = GetRepositoryResponses[keyof GetRepositoryResponses];
 
 export type UpdateRepositoryData = {
-    body: {
+    body?: {
         name?: string;
         compressionMode?: 'off' | 'auto' | 'max';
         autoCheckEnabled?: boolean;
@@ -2311,14 +2457,14 @@ export type UpdateRepositoryResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'r2';
@@ -2331,14 +2477,14 @@ export type UpdateRepositoryResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'local';
@@ -2348,14 +2494,14 @@ export type UpdateRepositoryResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'gcs';
@@ -2367,14 +2513,14 @@ export type UpdateRepositoryResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'azure';
@@ -2387,14 +2533,14 @@ export type UpdateRepositoryResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'rclone';
@@ -2405,14 +2551,14 @@ export type UpdateRepositoryResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'rest';
@@ -2425,38 +2571,38 @@ export type UpdateRepositoryResponses = {
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         } | {
             backend: 'sftp';
             host: string;
-            port?: string | number;
+            port: number;
             user: string;
             path: string;
             privateKey: string;
-            skipHostKeyCheck?: boolean;
+            skipHostKeyCheck: boolean;
             knownHosts?: string;
-            allowLegacySshRsa?: boolean;
+            allowLegacySshRsa: boolean;
             isExistingRepository?: boolean;
             customPassword?: string;
             cacert?: string;
             insecureTls?: boolean;
             uploadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
             downloadLimit?: {
-                enabled?: boolean;
-                value?: number;
-                unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                enabled: boolean;
+                value: number;
+                unit: 'Kbps' | 'Mbps' | 'Gbps';
             };
         };
         compressionMode: 'off' | 'auto' | 'max' | null;
@@ -2495,12 +2641,12 @@ export type GetRepositoryStatsResponses = {
      * Repository statistics
      */
     200: {
-        total_size?: number;
-        total_uncompressed_size?: number;
-        compression_ratio?: number;
-        compression_progress?: number;
-        compression_space_saving?: number;
-        snapshots_count?: number;
+        total_size: number;
+        total_uncompressed_size: number;
+        compression_ratio: number;
+        compression_progress: number;
+        compression_space_saving: number;
+        snapshots_count: number;
     };
 };
 
@@ -2520,12 +2666,12 @@ export type RefreshRepositoryStatsResponses = {
      * Refreshed repository statistics
      */
     200: {
-        total_size?: number;
-        total_uncompressed_size?: number;
-        compression_ratio?: number;
-        compression_progress?: number;
-        compression_space_saving?: number;
-        snapshots_count?: number;
+        total_size: number;
+        total_uncompressed_size: number;
+        compression_ratio: number;
+        compression_progress: number;
+        compression_space_saving: number;
+        snapshots_count: number;
     };
 };
 
@@ -3041,7 +3187,7 @@ export type ListBackupSchedulesResponses = {
                 backend: 'nfs';
                 server: string;
                 exportPath: string;
-                port?: string | number;
+                port: number;
                 version: '3' | '4' | '4.1';
                 readOnly?: boolean;
             } | {
@@ -3051,10 +3197,10 @@ export type ListBackupSchedulesResponses = {
                 username?: string;
                 password?: string;
                 guest?: boolean;
-                mapToContainerUidGid?: boolean;
-                vers?: '1.0' | '2.0' | '2.1' | '3.0' | 'auto';
+                mapToContainerUidGid: boolean;
+                vers: '1.0' | '2.0' | '2.1' | '3.0' | 'auto';
                 domain?: string;
-                port?: string | number;
+                port: number;
                 readOnly?: boolean;
             } | {
                 backend: 'webdav';
@@ -3062,7 +3208,7 @@ export type ListBackupSchedulesResponses = {
                 path: string;
                 username?: string;
                 password?: string;
-                port?: string | number;
+                port: number;
                 readOnly?: boolean;
                 ssl?: boolean;
             } | {
@@ -3077,16 +3223,16 @@ export type ListBackupSchedulesResponses = {
             } | {
                 backend: 'sftp';
                 host: string;
-                port?: string | number;
+                port: number;
                 username: string;
                 password?: string;
                 privateKey?: string;
                 path: string;
                 readOnly?: boolean;
-                skipHostKeyCheck?: boolean;
+                skipHostKeyCheck: boolean;
                 knownHosts?: string;
-                allowLegacySshRsa?: boolean;
-                allowUnsafeSymlinkTargets?: boolean;
+                allowLegacySshRsa: boolean;
+                allowUnsafeSymlinkTargets: boolean;
             };
             createdAt: number;
             updatedAt: number;
@@ -3141,14 +3287,14 @@ export type ListBackupSchedulesResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'r2';
@@ -3161,14 +3307,14 @@ export type ListBackupSchedulesResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'local';
@@ -3178,14 +3324,14 @@ export type ListBackupSchedulesResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'gcs';
@@ -3197,14 +3343,14 @@ export type ListBackupSchedulesResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'azure';
@@ -3217,14 +3363,14 @@ export type ListBackupSchedulesResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'rclone';
@@ -3235,14 +3381,14 @@ export type ListBackupSchedulesResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'rest';
@@ -3255,38 +3401,38 @@ export type ListBackupSchedulesResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'sftp';
                 host: string;
-                port?: string | number;
+                port: number;
                 user: string;
                 path: string;
                 privateKey: string;
-                skipHostKeyCheck?: boolean;
+                skipHostKeyCheck: boolean;
                 knownHosts?: string;
-                allowLegacySshRsa?: boolean;
+                allowLegacySshRsa: boolean;
                 isExistingRepository?: boolean;
                 customPassword?: string;
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             };
             compressionMode: 'off' | 'auto' | 'max' | null;
@@ -3307,6 +3453,14 @@ export type ListBackupSchedulesResponses = {
             createdAt: number;
             updatedAt: number;
         };
+        notifications: Array<{
+            destinationId: number;
+            name: string;
+        }>;
+        mirrors: Array<{
+            repositoryId: string;
+            name: string;
+        }>;
     }>;
 };
 
@@ -3513,7 +3667,7 @@ export type GetBackupScheduleResponses = {
                 backend: 'nfs';
                 server: string;
                 exportPath: string;
-                port?: string | number;
+                port: number;
                 version: '3' | '4' | '4.1';
                 readOnly?: boolean;
             } | {
@@ -3523,10 +3677,10 @@ export type GetBackupScheduleResponses = {
                 username?: string;
                 password?: string;
                 guest?: boolean;
-                mapToContainerUidGid?: boolean;
-                vers?: '1.0' | '2.0' | '2.1' | '3.0' | 'auto';
+                mapToContainerUidGid: boolean;
+                vers: '1.0' | '2.0' | '2.1' | '3.0' | 'auto';
                 domain?: string;
-                port?: string | number;
+                port: number;
                 readOnly?: boolean;
             } | {
                 backend: 'webdav';
@@ -3534,7 +3688,7 @@ export type GetBackupScheduleResponses = {
                 path: string;
                 username?: string;
                 password?: string;
-                port?: string | number;
+                port: number;
                 readOnly?: boolean;
                 ssl?: boolean;
             } | {
@@ -3549,16 +3703,16 @@ export type GetBackupScheduleResponses = {
             } | {
                 backend: 'sftp';
                 host: string;
-                port?: string | number;
+                port: number;
                 username: string;
                 password?: string;
                 privateKey?: string;
                 path: string;
                 readOnly?: boolean;
-                skipHostKeyCheck?: boolean;
+                skipHostKeyCheck: boolean;
                 knownHosts?: string;
-                allowLegacySshRsa?: boolean;
-                allowUnsafeSymlinkTargets?: boolean;
+                allowLegacySshRsa: boolean;
+                allowUnsafeSymlinkTargets: boolean;
             };
             createdAt: number;
             updatedAt: number;
@@ -3613,14 +3767,14 @@ export type GetBackupScheduleResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'r2';
@@ -3633,14 +3787,14 @@ export type GetBackupScheduleResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'local';
@@ -3650,14 +3804,14 @@ export type GetBackupScheduleResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'gcs';
@@ -3669,14 +3823,14 @@ export type GetBackupScheduleResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'azure';
@@ -3689,14 +3843,14 @@ export type GetBackupScheduleResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'rclone';
@@ -3707,14 +3861,14 @@ export type GetBackupScheduleResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'rest';
@@ -3727,38 +3881,38 @@ export type GetBackupScheduleResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'sftp';
                 host: string;
-                port?: string | number;
+                port: number;
                 user: string;
                 path: string;
                 privateKey: string;
-                skipHostKeyCheck?: boolean;
+                skipHostKeyCheck: boolean;
                 knownHosts?: string;
-                allowLegacySshRsa?: boolean;
+                allowLegacySshRsa: boolean;
                 isExistingRepository?: boolean;
                 customPassword?: string;
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             };
             compressionMode: 'off' | 'auto' | 'max' | null;
@@ -3899,6 +4053,41 @@ export type UpdateBackupScheduleResponses = {
 
 export type UpdateBackupScheduleResponse = UpdateBackupScheduleResponses[keyof UpdateBackupScheduleResponses];
 
+export type SetBackupScheduleEnabledData = {
+    body: {
+        enabled: boolean;
+    };
+    path: {
+        shortId: string;
+    };
+    query?: never;
+    url: '/api/v1/backups/{shortId}/enabled';
+};
+
+export type SetBackupScheduleEnabledErrors = {
+    /**
+     * Validation Error
+     */
+    400: {
+        success: false;
+        error: Array<unknown>;
+        data: unknown;
+    };
+};
+
+export type SetBackupScheduleEnabledError = SetBackupScheduleEnabledErrors[keyof SetBackupScheduleEnabledErrors];
+
+export type SetBackupScheduleEnabledResponses = {
+    /**
+     * Backup schedule enabled state updated successfully
+     */
+    200: {
+        success: boolean;
+    };
+};
+
+export type SetBackupScheduleEnabledResponse = SetBackupScheduleEnabledResponses[keyof SetBackupScheduleEnabledResponses];
+
 export type GetBackupScheduleForVolumeData = {
     body?: never;
     path: {
@@ -3966,7 +4155,7 @@ export type GetBackupScheduleForVolumeResponses = {
                 backend: 'nfs';
                 server: string;
                 exportPath: string;
-                port?: string | number;
+                port: number;
                 version: '3' | '4' | '4.1';
                 readOnly?: boolean;
             } | {
@@ -3976,10 +4165,10 @@ export type GetBackupScheduleForVolumeResponses = {
                 username?: string;
                 password?: string;
                 guest?: boolean;
-                mapToContainerUidGid?: boolean;
-                vers?: '1.0' | '2.0' | '2.1' | '3.0' | 'auto';
+                mapToContainerUidGid: boolean;
+                vers: '1.0' | '2.0' | '2.1' | '3.0' | 'auto';
                 domain?: string;
-                port?: string | number;
+                port: number;
                 readOnly?: boolean;
             } | {
                 backend: 'webdav';
@@ -3987,7 +4176,7 @@ export type GetBackupScheduleForVolumeResponses = {
                 path: string;
                 username?: string;
                 password?: string;
-                port?: string | number;
+                port: number;
                 readOnly?: boolean;
                 ssl?: boolean;
             } | {
@@ -4002,16 +4191,16 @@ export type GetBackupScheduleForVolumeResponses = {
             } | {
                 backend: 'sftp';
                 host: string;
-                port?: string | number;
+                port: number;
                 username: string;
                 password?: string;
                 privateKey?: string;
                 path: string;
                 readOnly?: boolean;
-                skipHostKeyCheck?: boolean;
+                skipHostKeyCheck: boolean;
                 knownHosts?: string;
-                allowLegacySshRsa?: boolean;
-                allowUnsafeSymlinkTargets?: boolean;
+                allowLegacySshRsa: boolean;
+                allowUnsafeSymlinkTargets: boolean;
             };
             createdAt: number;
             updatedAt: number;
@@ -4066,14 +4255,14 @@ export type GetBackupScheduleForVolumeResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'r2';
@@ -4086,14 +4275,14 @@ export type GetBackupScheduleForVolumeResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'local';
@@ -4103,14 +4292,14 @@ export type GetBackupScheduleForVolumeResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'gcs';
@@ -4122,14 +4311,14 @@ export type GetBackupScheduleForVolumeResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'azure';
@@ -4142,14 +4331,14 @@ export type GetBackupScheduleForVolumeResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'rclone';
@@ -4160,14 +4349,14 @@ export type GetBackupScheduleForVolumeResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'rest';
@@ -4180,38 +4369,38 @@ export type GetBackupScheduleForVolumeResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'sftp';
                 host: string;
-                port?: string | number;
+                port: number;
                 user: string;
                 path: string;
                 privateKey: string;
-                skipHostKeyCheck?: boolean;
+                skipHostKeyCheck: boolean;
                 knownHosts?: string;
-                allowLegacySshRsa?: boolean;
+                allowLegacySshRsa: boolean;
                 isExistingRepository?: boolean;
                 customPassword?: string;
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             };
             compressionMode: 'off' | 'auto' | 'max' | null;
@@ -4547,14 +4736,14 @@ export type GetScheduleMirrorsResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'r2';
@@ -4567,14 +4756,14 @@ export type GetScheduleMirrorsResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'local';
@@ -4584,14 +4773,14 @@ export type GetScheduleMirrorsResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'gcs';
@@ -4603,14 +4792,14 @@ export type GetScheduleMirrorsResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'azure';
@@ -4623,14 +4812,14 @@ export type GetScheduleMirrorsResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'rclone';
@@ -4641,14 +4830,14 @@ export type GetScheduleMirrorsResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'rest';
@@ -4661,38 +4850,38 @@ export type GetScheduleMirrorsResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'sftp';
                 host: string;
-                port?: string | number;
+                port: number;
                 user: string;
                 path: string;
                 privateKey: string;
-                skipHostKeyCheck?: boolean;
+                skipHostKeyCheck: boolean;
                 knownHosts?: string;
-                allowLegacySshRsa?: boolean;
+                allowLegacySshRsa: boolean;
                 isExistingRepository?: boolean;
                 customPassword?: string;
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             };
             compressionMode: 'off' | 'auto' | 'max' | null;
@@ -4777,14 +4966,14 @@ export type UpdateScheduleMirrorsResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'r2';
@@ -4797,14 +4986,14 @@ export type UpdateScheduleMirrorsResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'local';
@@ -4814,14 +5003,14 @@ export type UpdateScheduleMirrorsResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'gcs';
@@ -4833,14 +5022,14 @@ export type UpdateScheduleMirrorsResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'azure';
@@ -4853,14 +5042,14 @@ export type UpdateScheduleMirrorsResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'rclone';
@@ -4871,14 +5060,14 @@ export type UpdateScheduleMirrorsResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'rest';
@@ -4891,38 +5080,38 @@ export type UpdateScheduleMirrorsResponses = {
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             } | {
                 backend: 'sftp';
                 host: string;
-                port?: string | number;
+                port: number;
                 user: string;
                 path: string;
                 privateKey: string;
-                skipHostKeyCheck?: boolean;
+                skipHostKeyCheck: boolean;
                 knownHosts?: string;
-                allowLegacySshRsa?: boolean;
+                allowLegacySshRsa: boolean;
                 isExistingRepository?: boolean;
                 customPassword?: string;
                 cacert?: string;
                 insecureTls?: boolean;
                 uploadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
                 downloadLimit?: {
-                    enabled?: boolean;
-                    value?: number;
-                    unit?: 'Kbps' | 'Mbps' | 'Gbps';
+                    enabled: boolean;
+                    value: number;
+                    unit: 'Kbps' | 'Mbps' | 'Gbps';
                 };
             };
             compressionMode: 'off' | 'auto' | 'max' | null;
@@ -4971,7 +5160,7 @@ export type StartMirrorStatusResponses = {
 export type StartMirrorStatusResponse = StartMirrorStatusResponses[keyof StartMirrorStatusResponses];
 
 export type SyncMirrorData = {
-    body: {
+    body?: {
         snapshotIds?: Array<string>;
     };
     path: {
@@ -5432,7 +5621,7 @@ export type GetNotificationDestinationResponses = {
 export type GetNotificationDestinationResponse = GetNotificationDestinationResponses[keyof GetNotificationDestinationResponses];
 
 export type UpdateNotificationDestinationData = {
-    body: {
+    body?: {
         name?: string;
         enabled?: boolean;
         config?: {
@@ -6000,26 +6189,26 @@ export type ListTasksResponses = {
         progress: {
             kind: 'backup';
             progress: {
-                seconds_elapsed?: number;
-                seconds_remaining?: number;
-                percent_done?: number;
-                total_files?: number;
-                files_done?: number;
-                total_bytes?: number;
-                bytes_done?: number;
-                current_files?: Array<string>;
+                seconds_elapsed: number;
+                seconds_remaining: number;
+                percent_done: number;
+                total_files: number;
+                files_done: number;
+                total_bytes: number;
+                bytes_done: number;
+                current_files: Array<string>;
                 message_type: 'status';
             };
         } | {
             kind: 'restore';
             progress: {
                 message_type: 'status' | 'summary';
-                seconds_elapsed?: number;
-                percent_done?: number;
-                total_files?: number;
-                files_restored?: number;
-                total_bytes?: number;
-                bytes_restored?: number;
+                seconds_elapsed: number;
+                percent_done: number;
+                total_files: number;
+                files_restored: number;
+                total_bytes: number;
+                bytes_restored: number;
             };
         } | {
             kind: 'mirrorSync';
@@ -6053,7 +6242,7 @@ export type ListTasksResponses = {
                 message_type: 'summary';
                 total_files?: number;
                 files_restored: number;
-                files_skipped?: number;
+                files_skipped: number;
                 total_bytes?: number;
                 bytes_restored?: number;
                 bytes_skipped?: number;
@@ -6197,26 +6386,26 @@ export type StreamTasksEventsResponses = {
         progress: {
             kind: 'backup';
             progress: {
-                seconds_elapsed?: number;
-                seconds_remaining?: number;
-                percent_done?: number;
-                total_files?: number;
-                files_done?: number;
-                total_bytes?: number;
-                bytes_done?: number;
-                current_files?: Array<string>;
+                seconds_elapsed: number;
+                seconds_remaining: number;
+                percent_done: number;
+                total_files: number;
+                files_done: number;
+                total_bytes: number;
+                bytes_done: number;
+                current_files: Array<string>;
                 message_type: 'status';
             };
         } | {
             kind: 'restore';
             progress: {
                 message_type: 'status' | 'summary';
-                seconds_elapsed?: number;
-                percent_done?: number;
-                total_files?: number;
-                files_restored?: number;
-                total_bytes?: number;
-                bytes_restored?: number;
+                seconds_elapsed: number;
+                percent_done: number;
+                total_files: number;
+                files_restored: number;
+                total_bytes: number;
+                bytes_restored: number;
             };
         } | {
             kind: 'mirrorSync';
@@ -6250,7 +6439,7 @@ export type StreamTasksEventsResponses = {
                 message_type: 'summary';
                 total_files?: number;
                 files_restored: number;
-                files_skipped?: number;
+                files_skipped: number;
                 total_bytes?: number;
                 bytes_restored?: number;
                 bytes_skipped?: number;
@@ -6360,26 +6549,26 @@ export type StreamTasksEventsResponses = {
         progress: {
             kind: 'backup';
             progress: {
-                seconds_elapsed?: number;
-                seconds_remaining?: number;
-                percent_done?: number;
-                total_files?: number;
-                files_done?: number;
-                total_bytes?: number;
-                bytes_done?: number;
-                current_files?: Array<string>;
+                seconds_elapsed: number;
+                seconds_remaining: number;
+                percent_done: number;
+                total_files: number;
+                files_done: number;
+                total_bytes: number;
+                bytes_done: number;
+                current_files: Array<string>;
                 message_type: 'status';
             };
         } | {
             kind: 'restore';
             progress: {
                 message_type: 'status' | 'summary';
-                seconds_elapsed?: number;
-                percent_done?: number;
-                total_files?: number;
-                files_restored?: number;
-                total_bytes?: number;
-                bytes_restored?: number;
+                seconds_elapsed: number;
+                percent_done: number;
+                total_files: number;
+                files_restored: number;
+                total_bytes: number;
+                bytes_restored: number;
             };
         } | {
             kind: 'mirrorSync';
@@ -6413,7 +6602,7 @@ export type StreamTasksEventsResponses = {
                 message_type: 'summary';
                 total_files?: number;
                 files_restored: number;
-                files_skipped?: number;
+                files_skipped: number;
                 total_bytes?: number;
                 bytes_restored?: number;
                 bytes_skipped?: number;
@@ -6606,26 +6795,26 @@ export type StreamTaskEventsResponses = {
         progress: {
             kind: 'backup';
             progress: {
-                seconds_elapsed?: number;
-                seconds_remaining?: number;
-                percent_done?: number;
-                total_files?: number;
-                files_done?: number;
-                total_bytes?: number;
-                bytes_done?: number;
-                current_files?: Array<string>;
+                seconds_elapsed: number;
+                seconds_remaining: number;
+                percent_done: number;
+                total_files: number;
+                files_done: number;
+                total_bytes: number;
+                bytes_done: number;
+                current_files: Array<string>;
                 message_type: 'status';
             };
         } | {
             kind: 'restore';
             progress: {
                 message_type: 'status' | 'summary';
-                seconds_elapsed?: number;
-                percent_done?: number;
-                total_files?: number;
-                files_restored?: number;
-                total_bytes?: number;
-                bytes_restored?: number;
+                seconds_elapsed: number;
+                percent_done: number;
+                total_files: number;
+                files_restored: number;
+                total_bytes: number;
+                bytes_restored: number;
             };
         } | {
             kind: 'mirrorSync';
@@ -6659,7 +6848,7 @@ export type StreamTaskEventsResponses = {
                 message_type: 'summary';
                 total_files?: number;
                 files_restored: number;
-                files_skipped?: number;
+                files_skipped: number;
                 total_bytes?: number;
                 bytes_restored?: number;
                 bytes_skipped?: number;
@@ -6787,26 +6976,26 @@ export type GetTaskResponses = {
         progress: {
             kind: 'backup';
             progress: {
-                seconds_elapsed?: number;
-                seconds_remaining?: number;
-                percent_done?: number;
-                total_files?: number;
-                files_done?: number;
-                total_bytes?: number;
-                bytes_done?: number;
-                current_files?: Array<string>;
+                seconds_elapsed: number;
+                seconds_remaining: number;
+                percent_done: number;
+                total_files: number;
+                files_done: number;
+                total_bytes: number;
+                bytes_done: number;
+                current_files: Array<string>;
                 message_type: 'status';
             };
         } | {
             kind: 'restore';
             progress: {
                 message_type: 'status' | 'summary';
-                seconds_elapsed?: number;
-                percent_done?: number;
-                total_files?: number;
-                files_restored?: number;
-                total_bytes?: number;
-                bytes_restored?: number;
+                seconds_elapsed: number;
+                percent_done: number;
+                total_files: number;
+                files_restored: number;
+                total_bytes: number;
+                bytes_restored: number;
             };
         } | {
             kind: 'mirrorSync';
@@ -6840,7 +7029,7 @@ export type GetTaskResponses = {
                 message_type: 'summary';
                 total_files?: number;
                 files_restored: number;
-                files_skipped?: number;
+                files_skipped: number;
                 total_bytes?: number;
                 bytes_restored?: number;
                 bytes_skipped?: number;
@@ -6971,8 +7160,187 @@ export type PostApiV1AgentsEnrollErrors = {
 export type PostApiV1AgentsEnrollError = PostApiV1AgentsEnrollErrors[keyof PostApiV1AgentsEnrollErrors];
 
 export type PostApiV1AgentsEnrollResponses = {
+    /**
+     * Successful response
+     */
     200: unknown;
 };
+
+export type MaintainRemoteAgentData = {
+    body: {
+        action: 'poll';
+    } | {
+        action: 'start';
+        requestId: string;
+        attemptId: string;
+    } | {
+        action: 'fail';
+        requestId: string;
+        attemptId: string;
+    } | {
+        action: 'failPreparation';
+        requestId: string;
+        attemptId: string;
+    } | {
+        action: 'confirm';
+        requestId: string;
+        attemptId: string;
+    } | {
+        action: 'accept';
+        requestId: string;
+        attemptId: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/agents/maintenance';
+};
+
+export type MaintainRemoteAgentErrors = {
+    /**
+     * Validation Error
+     */
+    400: {
+        success: false;
+        error: Array<unknown>;
+        data: unknown;
+    };
+    /**
+     * A current enrolled agent credential is required
+     */
+    401: {
+        message: string;
+    };
+    /**
+     * The update attempt is stale or awaiting controller readiness.
+     */
+    409: {
+        message: string;
+    };
+    /**
+     * The update attempt has expired, been replaced, or finalized.
+     */
+    410: {
+        message: string;
+    };
+    /**
+     * Reduce the request body to the maintenance request size limit
+     */
+    413: {
+        message: string;
+    };
+    /**
+     * Use HTTPS for agent maintenance
+     */
+    426: {
+        message: string;
+    };
+    /**
+     * Remote agents are disabled on this controller
+     */
+    503: {
+        message: string;
+    };
+};
+
+export type MaintainRemoteAgentError = MaintainRemoteAgentErrors[keyof MaintainRemoteAgentErrors];
+
+export type MaintainRemoteAgentResponses = {
+    /**
+     * Agent maintenance result
+     */
+    200: {
+        update: {
+            requestId: string;
+            status: 'queued' | 'started';
+            target: {
+                formatVersion: 1;
+                tag: string;
+                protocolVersion: number;
+                sha256: {
+                    x64: string;
+                    arm64: string;
+                };
+            };
+        } | null;
+    };
+};
+
+export type MaintainRemoteAgentResponse = MaintainRemoteAgentResponses[keyof MaintainRemoteAgentResponses];
+
+export type RequestAgentUpdateData = {
+    body: {
+        targetTag: string;
+        credentialVersion: number;
+    };
+    path: {
+        agentId: string;
+    };
+    query?: never;
+    url: '/api/v1/agents/{agentId}/update';
+};
+
+export type RequestAgentUpdateErrors = {
+    /**
+     * Validation Error
+     */
+    400: {
+        success: false;
+        error: Array<unknown>;
+        data: unknown;
+    };
+    /**
+     * Sign in with a current browser session
+     */
+    401: {
+        message: string;
+    };
+    /**
+     * Organization owner or administrator permission is required
+     */
+    403: {
+        message: string;
+    };
+    /**
+     * Remote agent not found in this organization
+     */
+    404: {
+        message: string;
+    };
+    /**
+     * Refresh the agent and release details before trying again
+     */
+    409: {
+        message: string;
+    };
+    /**
+     * Remote agents are disabled or no verified release is available for this server version
+     */
+    503: {
+        message: string;
+    };
+};
+
+export type RequestAgentUpdateError = RequestAgentUpdateErrors[keyof RequestAgentUpdateErrors];
+
+export type RequestAgentUpdateResponses = {
+    /**
+     * Agent update request
+     */
+    200: {
+        protocolVersion: number | null;
+        availability: 'none' | 'required' | 'available';
+        delivery: 'remote' | 'manual' | null;
+        targetTag: string | null;
+        request: {
+            id: string;
+            targetTag: string;
+            status: 'queued' | 'started' | 'failed' | 'completed' | 'superseded';
+            requestedAt: number;
+        } | null;
+    };
+};
+
+export type RequestAgentUpdateResponse = RequestAgentUpdateResponses[keyof RequestAgentUpdateResponses];
 
 export type DeleteRemoteAgentData = {
     body?: never;
@@ -6997,9 +7365,30 @@ export type DeleteRemoteAgentResponse = DeleteRemoteAgentResponses[keyof DeleteR
 export type ListAgentsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        expectedOrganizationId?: string;
+    };
     url: '/api/v1/agents';
 };
+
+export type ListAgentsErrors = {
+    /**
+     * Validation Error
+     */
+    400: {
+        success: false;
+        error: Array<unknown>;
+        data: unknown;
+    };
+    /**
+     * The active organization changed
+     */
+    409: {
+        message: string;
+    };
+};
+
+export type ListAgentsError = ListAgentsErrors[keyof ListAgentsErrors];
 
 export type ListAgentsResponses = {
     /**
@@ -7022,6 +7411,18 @@ export type ListAgentsResponses = {
                 label: string;
                 canBackup: boolean;
             }>;
+        };
+        update: {
+            protocolVersion: number | null;
+            availability: 'none' | 'required' | 'available';
+            delivery: 'remote' | 'manual' | null;
+            targetTag: string | null;
+            request: {
+                id: string;
+                targetTag: string;
+                status: 'queued' | 'started' | 'failed' | 'completed' | 'superseded';
+                requestedAt: number;
+            } | null;
         };
         lastSeenAt: number | null;
         lastReadyAt: number | null;
@@ -7079,6 +7480,18 @@ export type CreateRemoteAgentResponses = {
                     canBackup: boolean;
                 }>;
             };
+            update: {
+                protocolVersion: number | null;
+                availability: 'none' | 'required' | 'available';
+                delivery: 'remote' | 'manual' | null;
+                targetTag: string | null;
+                request: {
+                    id: string;
+                    targetTag: string;
+                    status: 'queued' | 'started' | 'failed' | 'completed' | 'superseded';
+                    requestedAt: number;
+                } | null;
+            };
             lastSeenAt: number | null;
             lastReadyAt: number | null;
             createdAt: number;
@@ -7126,6 +7539,18 @@ export type RotateRemoteAgentTokenResponses = {
                     canBackup: boolean;
                 }>;
             };
+            update: {
+                protocolVersion: number | null;
+                availability: 'none' | 'required' | 'available';
+                delivery: 'remote' | 'manual' | null;
+                targetTag: string | null;
+                request: {
+                    id: string;
+                    targetTag: string;
+                    status: 'queued' | 'started' | 'failed' | 'completed' | 'superseded';
+                    requestedAt: number;
+                } | null;
+            };
             lastSeenAt: number | null;
             lastReadyAt: number | null;
             createdAt: number;
@@ -7171,6 +7596,18 @@ export type RevokeRemoteAgentTokenResponses = {
                 label: string;
                 canBackup: boolean;
             }>;
+        };
+        update: {
+            protocolVersion: number | null;
+            availability: 'none' | 'required' | 'available';
+            delivery: 'remote' | 'manual' | null;
+            targetTag: string | null;
+            request: {
+                id: string;
+                targetTag: string;
+                status: 'queued' | 'started' | 'failed' | 'completed' | 'superseded';
+                requestedAt: number;
+            } | null;
         };
         lastSeenAt: number | null;
         lastReadyAt: number | null;

@@ -145,12 +145,7 @@ export const AgentFilesystemSourceForm = ({ formId, initialValues, onSubmit }: P
 									<code>sudo zerobyte-agent folders add</code>{" "}
 									{t("volumes.agentFilesystemSourceForm.toChooseFolders")}
 								</span>{" "}
-								<Link
-									to="/settings"
-									search={{ scope: "organization" }}
-									hash="machines"
-									className="underline underline-offset-4"
-								>
+								<Link to="/settings/organization/machines" className="underline underline-offset-4">
 									{t("volumes.agentFilesystemSourceForm.manageMachines")}
 								</Link>
 							</p>

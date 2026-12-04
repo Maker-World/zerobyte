@@ -1,7 +1,8 @@
+import { AGENT_PROTOCOL_VERSION } from "@zerobyte/contracts/agent-protocol";
 import { basename, resolve } from "node:path";
 import { logger } from "@zerobyte/core/node";
 import { Command, InvalidArgumentError } from "commander";
-import { Cause, Console, Data, Effect, Exit } from "effect";
+import { Cause, Clock, Console, Data, Effect, Exit } from "effect";
 import { runAgent } from "./agent";
 import { promptConnectionCode, readConnectionCodeFromStdin } from "./connection-code";
 import { readConfiguration, writeConfiguration } from "./config";
@@ -9,9 +10,11 @@ import { enrollMachine, parseControllerUrl } from "./enrollment";
 import { addFolders, chooseFolders, listFolders } from "./folders";
 import * as fs from "./fs";
 import { HostLive, type Host } from "./host";
-import { checkRestic, MIN_RESTIC_VERSION } from "./restic/prerequisites";
+import { checkRestic, MIN_RESTIC_VERSION, prepareRestic } from "./restic/prerequisites";
 import { loadStartupConfiguration } from "./startup";
 import { controlService, defaultServicePaths, installSystemService, SERVICE_CONFIG, showLogs } from "./system-service";
+
+import { currentAgentVersion, detectManagedSystemd, SYSTEMD_UPDATE_EXIT_CODE } from "./systemd-update";
 
 const GRACEFUL_SHUTDOWN_TIMEOUT_MS = 5_000;
 
@@ -60,10 +63,16 @@ const waitForShutdown = (builtinLocal: boolean) =>
 		});
 	});
 
-export const program = new Command()
+const program = new Command()
 	.name("zerobyte-agent")
 	.description(`Zerobyte backup agent (requires Restic ${MIN_RESTIC_VERSION} or newer)`)
 	.version(process.env.ZEROBYTE_AGENT_VERSION ?? "dev");
+
+program.command("update-build", { hidden: true }).action(() => {
+	const version = currentAgentVersion();
+	if (!version) throw new Error("Expected a release build");
+	process.stdout.write(`${version} ${AGENT_PROTOCOL_VERSION}\n`);
+});
 
 program
 	.command("run")
@@ -75,11 +84,24 @@ program
 
 		await runCommand(
 			Effect.gen(function* () {
-				const resticVersion = yield* checkRestic;
+				const startupStartedAt = yield* Clock.monotonicTimeNanos;
+				const managedService = detectManagedSystemd(options.config, builtinLocal);
+				const restic = yield* prepareRestic(managedService);
 				const configuration = yield* loadStartupConfiguration(options.config, options.allowInsecure);
 
 				yield* Effect.raceFirst(
-					runAgent({ configuration, resticVersion, builtinLocal }),
+					runAgent({
+						configuration,
+						restic,
+						builtinLocal,
+						managedService: managedService && { ...managedService, startupStartedAt },
+					}).pipe(
+						Effect.tap((committed) =>
+							Effect.sync(() => {
+								if (committed) process.exitCode = SYSTEMD_UPDATE_EXIT_CODE;
+							}),
+						),
+					),
 					waitForShutdown(builtinLocal),
 				).pipe(
 					Effect.ensuring(
@@ -88,7 +110,7 @@ program
 						}),
 					),
 				);
-			}),
+			}).pipe(Effect.scoped),
 		);
 	});
 

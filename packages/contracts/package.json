@@ -3,6 +3,21 @@
 	"private": true,
 	"type": "module",
 	"exports": {
+		"./agent-maintenance": {
+			"types": "./src/agent-maintenance.ts",
+			"import": "./src/agent-maintenance.ts",
+			"default": "./src/agent-maintenance.ts"
+		},
+		"./agent-release": {
+			"types": "./src/agent-release.ts",
+			"import": "./src/agent-release.ts",
+			"default": "./src/agent-release.ts"
+		},
+		"./agent-release-download": {
+			"types": "./src/agent-release-download.ts",
+			"import": "./src/agent-release-download.ts",
+			"default": "./src/agent-release-download.ts"
+		},
 		"./agent-connection": {
 			"types": "./src/agent-connection.ts",
 			"import": "./src/agent-connection.ts",
@@ -34,7 +49,12 @@
 		"typecheck": "bun check --no-script"
 	},
 	"dependencies": {
+		"@sigstore/bundle": "5.0.1",
+		"@sigstore/tuf": "5.0.1",
+		"@sigstore/verify": "4.1.4",
 		"@zerobyte/core": "workspace:*",
+		"asn1js": "4.1.0",
+		"effect": "^4.1.7",
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
