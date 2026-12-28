@@ -48,6 +48,8 @@ Zerobyte 是一款备份自动化工具，可帮助您将数据保存到多种�
 
 在服务器上安装 Docker 和 Docker Compose 后，可使用下面的 `compose.yaml` 启动汉化版。版本和更新说明见 [汉化版发布页](https://github.com/Maker-World/zerobyte/releases)。
 
+汉化版服务器镜像由 GitHub Actions 发布。单机部署无需安装远程代理。如需备份远程机器，请从[上游发布页](https://github.com/nicotsx/zerobyte/releases)选择与服务器版本相同的代理及校验文件。
+
 ```yaml
 services:
   zerobyte:

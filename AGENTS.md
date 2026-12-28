@@ -3,7 +3,9 @@
 - Never create migration files manually. Always use the provided command to generate migrations
 - If you realize an automated migration is incorrect, make sure to remove all the associated entries from the `_journal.json` and the newly created files located in `app/drizzle/` before re-generating the migration
 - The dev server runs through Portless. Start it with `bun run dev`, then use `portless get zerobyte` to get the current worktree-specific URL. Do not assume a fixed port like `3000` or `4096`. Username is `admin` and password is `password`
-- The repo is https://github.com/nicotsx/zerobyte
+- This fork is https://github.com/Maker-World/zerobyte. Sync stable versions from https://github.com/nicotsx/zerobyte.
+- Publish the localized server image only through the GitHub Actions workflow `ghcr-image.yml`. Verify the version tag, minor tag, and latest for linux/amd64 and linux/arm64.
+- Link release notes to the matching upstream release for remote agents. Do not build, mirror, or upload agent binaries, images, or supporting assets for this fork. Do not deploy documentation.
 - If you need to run a specific restic command on a repository, you can open and use the dev panel with `Meta+Shift+D`
 
 ## Project Overview

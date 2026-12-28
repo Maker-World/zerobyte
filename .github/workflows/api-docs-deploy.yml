@@ -13,6 +13,7 @@ on:
 
 jobs:
   deploy:
+    if: github.repository == 'nicotsx/zerobyte'
     name: Deploy API docs
     runs-on: ubuntu-latest
     timeout-minutes: 10

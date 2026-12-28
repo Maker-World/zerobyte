@@ -30,6 +30,7 @@ permissions:
 
 jobs:
   request-docs-version-update:
+    if: github.repository == 'nicotsx/zerobyte'
     runs-on: ubuntu-latest
     steps:
       - name: Create Copilot issue

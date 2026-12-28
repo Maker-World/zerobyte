@@ -26,6 +26,7 @@ permissions:
 
 jobs:
   build-and-push:
+    if: github.repository == 'nicotsx/zerobyte'
     environment: ${{ inputs.environment }}
     timeout-minutes: 60
     runs-on: ubuntu-latest
