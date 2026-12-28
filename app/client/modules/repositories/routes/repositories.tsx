@@ -23,13 +23,14 @@ import { useNavigate } from "@tanstack/react-router";
 import type { RepositoryBackend } from "@zerobyte/core/restic";
 import { useCookieState } from "~/client/hooks/use-cookie-state";
 import { dataTableFeatures } from "~/client/lib/data-table";
-import { useTranslation } from "~/client/lib/i18n";
+import { Trans, useTranslation } from "~/client/lib/i18n";
 
 type RepositoryRow = {
 	id: string;
 	shortId: string;
 	name: string;
 	type: RepositoryBackend;
+	agentName: string | null;
 	status: string | null;
 	compressionMode?: string | null;
 };
@@ -54,6 +55,11 @@ const repositoryColumns = repositoryColumnHelper.columns([
 			<span className="flex items-center gap-2 text-muted-foreground">
 				<RepositoryIcon backend={row.original.type} />
 				{row.original.type}
+				{row.original.agentName && (
+					<span className="text-xs">
+						<Trans k="workflow.on" params={{ name: row.original.agentName }} />
+					</span>
+				)}
 			</span>
 		),
 		filterFn: (row, id, value) => row.getValue(id) === value,

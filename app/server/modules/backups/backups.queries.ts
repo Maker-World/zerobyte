@@ -1,15 +1,28 @@
+import { NotFoundError } from "http-errors-enhanced";
 import { and, eq } from "drizzle-orm";
+import { asShortId } from "~/server/utils/branded";
 import { db } from "../../db/db";
 import { backupSchedulesTable } from "../../db/schema";
 import { readVolume } from "../../db/volume";
-
-type BackupStatusType = "in_progress" | "success" | "warning" | "error";
+import { calculateNextRun } from "./backup.helpers";
+import { type BackupTransition, planBackupTiming } from "./backup-timing";
 
 export const scheduleQueries = {
+	assertExists: (organizationId: string, scheduleId: number, shortId: string) => {
+		const schedule = db.query.backupSchedulesTable
+			.findFirst({
+				where: { organizationId, id: scheduleId, shortId: asShortId(shortId) },
+				columns: { id: true },
+			})
+			.sync();
+
+		if (!schedule) throw new NotFoundError("Backup schedule not found");
+	},
+
 	findById: async (scheduleId: number, organizationId: string) => {
 		const schedule = await db.query.backupSchedulesTable.findFirst({
 			where: { AND: [{ id: scheduleId }, { organizationId }] },
-			with: { volume: true, repository: true },
+			with: { volume: true, repository: true, mirrors: { columns: { id: true } } },
 		});
 		if (!schedule) return undefined;
 
@@ -31,31 +44,55 @@ export const scheduleQueries = {
 		return schedules.filter((s) => !s.nextBackupAt || s.nextBackupAt <= now).map((s) => s.id);
 	},
 
-	updateStatus: async (
-		scheduleId: number,
-		organizationId: string,
-		status: {
-			lastBackupStatus?: BackupStatusType;
-			lastBackupAt?: number;
-			lastBackupError?: string | null;
-			nextBackupAt?: number | null;
-			failureRetryCount?: number;
-		},
-	) => {
-		return db
-			.update(backupSchedulesTable)
-			.set({ ...status, updatedAt: Date.now() })
-			.where(
-				and(eq(backupSchedulesTable.id, scheduleId), eq(backupSchedulesTable.organizationId, organizationId)),
-			);
-	},
+	updateStatus: async (scheduleId: number, organizationId: string, transition: BackupTransition) =>
+		db.transaction(
+			(tx) => {
+				const current = tx.query.backupSchedulesTable
+					.findFirst({
+						where: { id: scheduleId, organizationId },
+						columns: {
+							timingRevision: true,
+							cronExpression: true,
+							enabled: true,
+							maxRetries: true,
+							retryDelay: true,
+							nextBackupAt: true,
+							failureRetryCount: true,
+						},
+					})
+					.sync();
+				if (!current) return null;
+				const now = Date.now();
+				const nextRun = current.cronExpression ? calculateNextRun(current.cronExpression, now) : null;
+				const { retry, ...timing } = planBackupTiming(current, transition, now, nextRun);
+				const recordTime =
+					transition.status !== "in_progress" && (transition.status !== "cancelled" || transition.recordTime);
+				tx.update(backupSchedulesTable)
+					.set({
+						...timing,
+						lastBackupAt: recordTime ? now : undefined,
+						lastBackupStatus: transition.status === "cancelled" ? "warning" : transition.status,
+						lastBackupError: transition.status === "in_progress" ? null : transition.error,
+						updatedAt: now,
+					})
+					.where(
+						and(
+							eq(backupSchedulesTable.id, scheduleId),
+							eq(backupSchedulesTable.organizationId, organizationId),
+						),
+					)
+					.run();
+				return retry;
+			},
+			{ behavior: "immediate" },
+		),
 };
 
 export const mirrorQueries = {
-	findEnabledBySchedule: async (scheduleId: number) => {
+	findForCompletedBackup: async (scheduleId: number, organizationId: string) => {
 		return db.query.backupScheduleMirrorsTable.findMany({
-			where: { scheduleId, enabled: true },
-			with: { repository: true },
+			where: { scheduleId, enabled: true, backupSchedule: { organizationId } },
+			with: { repository: true, backupSchedule: true },
 		});
 	},
 
@@ -68,6 +105,11 @@ export const mirrorQueries = {
 };
 
 export const repositoryQueries = {
+	findByIdOrShortId: (id: string, organizationId: string) =>
+		db.query.repositoriesTable.findFirst({
+			where: { AND: [{ organizationId }, { OR: [{ id }, { shortId: { eq: asShortId(id) } }] }] },
+		}),
+
 	findById: async (repositoryId: string, organizationId: string) => {
 		return db.query.repositoriesTable.findFirst({
 			where: { AND: [{ id: repositoryId }, { organizationId }] },

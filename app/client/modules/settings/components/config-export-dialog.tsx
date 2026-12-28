@@ -72,7 +72,7 @@ export function ConfigExportDialog({ hasPassword, passwordAuthSupported }: Props
 				{t("settings.configExportDialog.exportEncryptedConfig")}
 			</Button>
 		),
-		submitLabel: "Export",
+		submitLabel: t("workflow.export"),
 		submitIcon: <Download className="mr-2 size-4" />,
 		isPending: exportConfiguration.isPending,
 		failureMessage: t("settings.configExportDialog.failedToExportConfiguration"),
@@ -102,6 +102,7 @@ export function ConfigExportDialog({ hasPassword, passwordAuthSupported }: Props
 						</Button>
 					</div>
 					<SecretInput
+						recognizeReferences={false}
 						id="config-export-passphrase"
 						value={exportPassphrase}
 						onChange={setExportPassphrase}
@@ -120,6 +121,7 @@ export function ConfigExportDialog({ hasPassword, passwordAuthSupported }: Props
 						{t("settings.configExportDialog.confirmExportPassphrase")}
 					</Label>
 					<SecretInput
+						recognizeReferences={false}
 						id="config-export-passphrase-confirmation"
 						value={exportPassphraseConfirmation}
 						onChange={setExportPassphraseConfirmation}

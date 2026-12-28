@@ -2,9 +2,10 @@ import { useTranslation } from "~/client/lib/i18n";
 import { Link } from "@tanstack/react-router";
 import { toControllerOrigin } from "@zerobyte/contracts/agent-connection";
 import { ArrowRight, Check, Copy, TriangleAlert } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { CreateRemoteAgentResponse } from "~/client/api-client/types.gen";
 import { Alert, AlertDescription, AlertTitle } from "~/client/components/ui/alert";
+import { Checkbox } from "~/client/components/ui/checkbox";
 import { Button } from "~/client/components/ui/button";
 import { Input } from "~/client/components/ui/input";
 import { Label } from "~/client/components/ui/label";
@@ -148,8 +149,8 @@ function Troubleshooting({ command }: { command: string }) {
 	const { t } = useTranslation();
 	return (
 		<p className="text-xs text-pretty text-muted-foreground">
-			Not connecting? Check the agent with <code className="text-foreground">{command}</code> or read the{" "}
-			<SetupGuideLink>{t("releaseUi.machineSetupForms.setupGuide")}</SetupGuideLink>.
+			{t("workflow.notConnectingCheckTheAgentWith")} <code className="text-foreground">{command}</code>{" "}
+			{t("workflow.orReadThe")} <SetupGuideLink>{t("releaseUi.machineSetupForms.setupGuide")}</SetupGuideLink>.
 		</p>
 	);
 }
@@ -164,6 +165,8 @@ export function DeploymentInstructions({
 	const { t } = useTranslation();
 	const insecure = toControllerOrigin(credential.controllerUrl).startsWith("http:");
 	const machineName = getMachineDisplayName(credential.agent.name);
+	const [allowRestore, setAllowRestore] = useState(false);
+	const allowRestoreId = useId();
 
 	return (
 		<div className="min-w-0 space-y-6">
@@ -191,14 +194,14 @@ export function DeploymentInstructions({
 						>
 							<CopyField
 								label={t("settings.machineSetupForms.connectionCommand")}
-								filename="Terminal"
+								filename={t("workflow.terminal")}
 								value={createConnectionCommand(credential.controllerUrl)}
 							/>
 						</InstructionStep>
 						<InstructionStep index={2} title={t("releaseUi.machineSetupForms.pasteTheConnectionCodeWhen")}>
 							<CopyField
 								label={t("settings.machineSetupForms.connectionCode")}
-								filename="Connection code"
+								filename={t("workflow.connectionCode")}
 								value={credential.token}
 							/>
 						</InstructionStep>
@@ -216,6 +219,21 @@ export function DeploymentInstructions({
 									: t("releaseUi.machineSetupForms.saveThisAsComposeYaml", { name: machineName })
 							}
 						>
+							{!reconnecting && (
+								<label htmlFor={allowRestoreId} className="flex items-start gap-2 text-sm">
+									<Checkbox
+										id={allowRestoreId}
+										checked={allowRestore}
+										onCheckedChange={(checked) => setAllowRestore(checked === true)}
+									/>
+									<span>
+										{t("workflow.allowRestoresIntoThisFolder")}
+										<span className="block text-muted-foreground">
+											{t("workflow.theContainerCanWriteToThis")}
+										</span>
+									</span>
+								</label>
+							)}
 							<CopyField
 								label={t("settings.machineSetupForms.dockerComposeConfiguration")}
 								filename="compose.yaml"
@@ -224,19 +242,20 @@ export function DeploymentInstructions({
 									credential.controllerUrl,
 									credential.token,
 									machineName,
+									!reconnecting && allowRestore,
 								).trimEnd()}
 							/>
 							{!reconnecting && (
 								<p className="text-sm text-pretty text-muted-foreground">
-									Replace <code className="text-foreground">/path/on/host</code> with the folder you
-									want to back up.
+									{t("workflow.replace")} <code className="text-foreground">/path/on/host</code>{" "}
+									{t("workflow.withTheFolderYouWantTo")}
 								</p>
 							)}
 						</InstructionStep>
 						<InstructionStep index={2} title={t("releaseUi.machineSetupForms.startTheAgent")}>
 							<CopyField
 								label={t("releaseUi.machineSetupForms.startCommand")}
-								filename="Terminal"
+								filename={t("workflow.terminal")}
 								value={reconnecting ? "docker compose up -d --force-recreate" : "docker compose up -d"}
 							/>
 						</InstructionStep>
@@ -248,11 +267,6 @@ export function DeploymentInstructions({
 	);
 }
 
-const requirements = [
-	"Linux (x64 or ARM64) with systemd and Restic 0.18 or newer, or any host with Docker",
-	"Network access to this Zerobyte server and to your backup repository",
-];
-
 export function CreateMachineForm({
 	pending,
 	failed,
@@ -263,6 +277,7 @@ export function CreateMachineForm({
 	onCreate: (name: string) => void;
 }) {
 	const { t } = useTranslation();
+	const requirements = [t("workflow.linuxX64OrARM64WithSystemd"), t("workflow.networkAccessToThisZerobyteServer")];
 	const [machineName, setMachineName] = useState("");
 
 	const isValid = isValidMachineName(machineName);
@@ -302,14 +317,15 @@ export function CreateMachineForm({
 			</div>
 
 			<div className="space-y-2">
-				<p className="text-sm font-medium">The machine needs</p>
+				<p className="text-sm font-medium">{t("workflow.theMachineNeeds")}</p>
 				<ul className="list-disc space-y-1 pl-5 text-sm text-pretty text-muted-foreground marker:text-muted-foreground/50">
 					{requirements.map((requirement) => (
 						<li key={requirement}>{requirement}</li>
 					))}
 				</ul>
 				<p className="text-xs text-muted-foreground">
-					More in the <SetupGuideLink>{t("releaseUi.machineSetupForms.setupGuide")}</SetupGuideLink>.
+					{t("workflow.moreInThe")}{" "}
+					<SetupGuideLink>{t("releaseUi.machineSetupForms.setupGuide")}</SetupGuideLink>.
 				</p>
 			</div>
 

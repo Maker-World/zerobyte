@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Label } from "./ui/label";
 import { Textarea } from "./ui/textarea";
 import { listRepositoriesOptions } from "~/client/api-client/@tanstack/react-query.gen";
+import { isAgentRepository } from "@zerobyte/contracts/backup-context";
 import { devPanelExec } from "~/client/api-client/sdk.gen";
 import { parseError } from "../lib/errors";
 import { useTranslation } from "~/client/lib/i18n";
@@ -157,8 +158,18 @@ export function DevPanel({ open, onOpenChange }: DevPanelProps) {
 								</SelectTrigger>
 								<SelectContent>
 									{repositories.map((repo) => (
-										<SelectItem key={repo.id} value={repo.shortId}>
+										<SelectItem
+											key={repo.id}
+											value={repo.shortId}
+											disabled={isAgentRepository(repo)}
+										>
 											{repo.name} ({repo.type})
+											{isAgentRepository(repo) && (
+												<span className="text-muted-foreground">
+													{" "}
+													{t("workflow.notAvailableForRepositoriesStoredOn")}
+												</span>
+											)}
 										</SelectItem>
 									))}
 								</SelectContent>

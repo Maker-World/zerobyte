@@ -1,6 +1,8 @@
+import { translateForDocument } from "~/client/lib/i18n";
 import { z } from "zod";
 import type { BackupWebhooks } from "@zerobyte/core/backup-hooks";
 import { COMPRESSION_MODES } from "@zerobyte/core/restic";
+import { keepWithinDurationSchema } from "~/schemas/retention";
 
 const webhookHeadersSchema = z.string().refine(
 	(value) =>
@@ -13,7 +15,7 @@ const webhookHeadersSchema = z.string().refine(
 
 				return /^[A-Za-z0-9-]+$/.test(key.trim()) && (value?.trim().length ?? 0) > 0;
 			}),
-	{ message: "Headers must use non-empty Key: Value format with valid header names" },
+	{ error: () => translateForDocument("workflow.headersMustUseNonEmptyKey") },
 );
 
 const optionalNumberInputSchema = (numberSchema: z.ZodNumber = z.number()) =>
@@ -23,7 +25,13 @@ const optionalNumberInputSchema = (numberSchema: z.ZodNumber = z.number()) =>
 		.transform((value) => (value === "" || value === undefined ? undefined : Number(value)))
 		.pipe(numberSchema.optional());
 
-const optionalRetentionCountSchema = optionalNumberInputSchema();
+const optionalRetentionCountSchema = optionalNumberInputSchema().transform((count) => count || undefined);
+
+const optionalKeepWithinDurationSchema = z
+	.string()
+	.optional()
+	.transform((value) => value?.trim() || undefined)
+	.pipe(keepWithinDurationSchema.optional());
 
 const internalWebhookFormSchema = z.object({
 	url: z.union([z.url(), z.literal("")]).optional(),
@@ -34,7 +42,9 @@ const internalWebhookFormSchema = z.object({
 
 export const internalFormSchema = z.object({
 	name: z.string().min(1).max(128),
-	repositoryId: z.string().min(1, "Select a compatible backup repository"),
+	repositoryId: z
+		.string()
+		.min(1, { error: () => translateForDocument("workflow.selectACompatibleBackupRepository") }),
 	excludePatternsText: z.string().optional(),
 	excludeIfPresentText: z.string().optional(),
 	includePatterns: z.string().optional(),
@@ -44,12 +54,15 @@ export const internalFormSchema = z.object({
 	weeklyDay: z.string().optional(),
 	monthlyDays: z.array(z.string()).optional(),
 	cronExpression: z.string().optional(),
-	keepLast: optionalRetentionCountSchema,
-	keepHourly: optionalRetentionCountSchema,
-	keepDaily: optionalRetentionCountSchema,
-	keepWeekly: optionalRetentionCountSchema,
-	keepMonthly: optionalRetentionCountSchema,
-	keepYearly: optionalRetentionCountSchema,
+	retentionPolicy: z.object({
+		keepLast: optionalRetentionCountSchema,
+		keepHourly: optionalRetentionCountSchema,
+		keepDaily: optionalRetentionCountSchema,
+		keepWeekly: optionalRetentionCountSchema,
+		keepMonthly: optionalRetentionCountSchema,
+		keepYearly: optionalRetentionCountSchema,
+		keepWithinDuration: optionalKeepWithinDurationSchema,
+	}),
 	oneFileSystem: z.boolean().optional(),
 	customResticParamsText: z.string().optional(),
 	compressionMode: z.enum(COMPRESSION_MODES).nullable(),
@@ -77,12 +90,6 @@ export type BackupScheduleFormValues = Omit<
 	| "excludePatternsText"
 	| "excludeIfPresentText"
 	| "includePatterns"
-	| "keepLast"
-	| "keepHourly"
-	| "keepDaily"
-	| "keepWeekly"
-	| "keepMonthly"
-	| "keepYearly"
 	| "customResticParamsText"
 	| "preBackupWebhook"
 	| "postBackupWebhook"
@@ -92,10 +99,4 @@ export type BackupScheduleFormValues = Omit<
 	includePatterns?: string[];
 	customResticParams?: string[];
 	backupWebhooks?: BackupWebhooks | null;
-	keepLast?: number;
-	keepHourly?: number;
-	keepDaily?: number;
-	keepWeekly?: number;
-	keepMonthly?: number;
-	keepYearly?: number;
 };

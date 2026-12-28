@@ -34,6 +34,23 @@ export const AdvancedForm = ({ form }: Props) => {
 		<Collapsible>
 			<CollapsibleTrigger>{t("volumes.sftpForm.advancedSettings")}</CollapsibleTrigger>
 			<CollapsibleContent className="pb-4 space-y-4">
+				{backend === "s3" && (
+					<FormField
+						control={form.control}
+						name="region"
+						render={({ field }) => (
+							<FormItem className="pt-4">
+								<FormLabel>{t("workflow.signingRegionOptional")}</FormLabel>
+								<FormControl>
+									<Input placeholder="eu-central-1" {...field} value={field.value ?? ""} />
+								</FormControl>
+								<FormDescription>{t("workflow.setTheRegionRequiredByYour")}</FormDescription>
+								<FormMessage />
+							</FormItem>
+						)}
+					/>
+				)}
+
 				<div className="space-y-4 mt-4">
 					<div className="grid gap-6">
 						<div className="space-y-4 border p-4">

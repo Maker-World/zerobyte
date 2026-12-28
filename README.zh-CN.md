@@ -51,7 +51,7 @@ Zerobyte 是一款备份自动化工具，可帮助您将数据保存到多种�
 ```yaml
 services:
   zerobyte:
-    image: ghcr.io/maker-world/zerobyte:v0.46.0
+    image: ghcr.io/maker-world/zerobyte:v0.47.1
     container_name: zerobyte
     restart: unless-stopped
     cap_add:
@@ -176,7 +176,7 @@ Zerobyte 可以在启动时从 JSON 文件同步由运维管理的存储库和�
 ```yaml
 services:
   zerobyte:
-    image: ghcr.io/maker-world/zerobyte:v0.46.0
+    image: ghcr.io/maker-world/zerobyte:v0.47.1
     container_name: zerobyte
     restart: unless-stopped
     ports:
@@ -215,7 +215,7 @@ Zerobyte 支持多种数据源后端，包括 NFS、SMB、WebDAV、SFTP 和本�
 ```diff
 services:
   zerobyte:
-    image: ghcr.io/maker-world/zerobyte:v0.46.0
+    image: ghcr.io/maker-world/zerobyte:v0.47.1
     container_name: zerobyte
     restart: unless-stopped
     cap_add:
@@ -290,7 +290,7 @@ Zerobyte 可以使用 [rclone](https://rclone.org/) 支持 40 多种云存储服
    ```diff
    services:
      zerobyte:
-       image: ghcr.io/maker-world/zerobyte:v0.46.0
+       image: ghcr.io/maker-world/zerobyte:v0.47.1
        container_name: zerobyte
        restart: unless-stopped
        cap_add:

@@ -1,3 +1,4 @@
+import { getRetentionParts } from "../lib/retention";
 import { Check, ChevronDown, Database, Eraser, HardDrive, Pencil, Play, Square, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { OnOff } from "~/client/components/onoff";
@@ -55,7 +56,7 @@ export const ScheduleSummary = (props: Props) => {
 	const { activeBackupTask, backupProgress, isBackupRunning } = useBackupTask(schedule.shortId);
 
 	const sourceLabel = getSourceLabel(schedule.volume);
-	const runBlockReason = getBackupRepositoryCompatibility(schedule.volume, schedule.repository.type).reason;
+	const runBlockReason = getBackupRepositoryCompatibility(schedule.volume, schedule.repository).reason;
 
 	const cancelBackup = useMutation({
 		...cancelTaskMutation(),
@@ -84,16 +85,7 @@ export const ScheduleSummary = (props: Props) => {
 	const summary = useMemo(() => {
 		const scheduleLabel = schedule ? schedule.cronExpression || t("backups.card.manualOnly") : "-";
 
-		const retentionParts: string[] = [];
-		if (schedule?.retentionPolicy) {
-			const rp = schedule.retentionPolicy;
-			if (rp.keepLast) retentionParts.push(t("backups.retentionSummary.last", { count: rp.keepLast }));
-			if (rp.keepHourly) retentionParts.push(t("backups.retentionSummary.hourly", { count: rp.keepHourly }));
-			if (rp.keepDaily) retentionParts.push(t("backups.retentionSummary.daily", { count: rp.keepDaily }));
-			if (rp.keepWeekly) retentionParts.push(t("backups.retentionSummary.weekly", { count: rp.keepWeekly }));
-			if (rp.keepMonthly) retentionParts.push(t("backups.retentionSummary.monthly", { count: rp.keepMonthly }));
-			if (rp.keepYearly) retentionParts.push(t("backups.retentionSummary.yearly", { count: rp.keepYearly }));
-		}
+		const retentionParts = getRetentionParts(t, schedule.retentionPolicy);
 
 		return {
 			vol: schedule.volume.name,
@@ -165,8 +157,8 @@ export const ScheduleSummary = (props: Props) => {
 							<OnOff
 								isOn={schedule.enabled}
 								toggle={handleToggleEnabled}
-								enabledLabel="Enabled"
-								disabledLabel="Paused"
+								enabledLabel={t("workflow.enabled")}
+								disabledLabel={t("workflow.paused")}
 							/>
 						</div>
 					</div>

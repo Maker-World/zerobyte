@@ -147,7 +147,23 @@ export function MachineRow({
 				title={t("releaseUi.machineRow.connectedButNotReady")}
 			>
 				<p>
-					Check the agent on this machine with <code>sudo zerobyte-agent logs</code>.
+					{t("workflow.checkTheAgentOnThisMachine")} <code>sudo zerobyte-agent logs</code>.
+				</p>
+			</MachineNotice>,
+		);
+	}
+
+	if (!isLocal && presence === "online" && capabilities.restoreSandboxError) {
+		notices.push(
+			<MachineNotice
+				key="restore"
+				tone="warning"
+				icon={<TriangleAlert />}
+				title={t("workflow.remoteRestoreUnavailable")}
+			>
+				<p>
+					{capabilities.restoreSandboxError} {t("workflow.run")} <code>sudo zerobyte-agent check</code>{" "}
+					{t("workflow.onThisMachineForDetailsBackups")}
 				</p>
 			</MachineNotice>,
 		);
@@ -180,8 +196,8 @@ export function MachineRow({
 				title={t("releaseUi.machineRow.noFoldersSharedYet")}
 			>
 				<p>
-					Run <code>sudo zerobyte-agent folders add</code> on this machine to choose what Zerobyte can back
-					up.
+					{t("workflow.run")} <code>sudo zerobyte-agent folders add</code>{" "}
+					{t("workflow.onThisMachineToChooseWhat")}
 				</p>
 			</MachineNotice>,
 		);

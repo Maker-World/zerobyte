@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { Effect } from "effect";
-import * as cleanupModule from "../../helpers/cleanup-temporary-keys";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import * as spawnModule from "../../../node/spawn";
 import { ResticError } from "../../error";
 import { backup } from "../backup";
@@ -56,16 +58,11 @@ type SetupOptions = {
 	onSpawnCall?: (params: SafeSpawnParams) => void | Promise<void>;
 };
 
-/**
- * Sets up mocks for safeSpawn and cleanupTemporaryKeys, captures spawn args,
- * and returns helpers to inspect what was passed to restic.
- */
 const setup = ({ spawnResult = {}, onSpawnCall }: SetupOptions = {}) => {
 	let capturedArgs: string[] = [];
 	let capturedEnv: SafeSpawnParams["env"];
 	let capturedPriority: SafeSpawnParams["priority"];
 
-	vi.spyOn(cleanupModule, "cleanupTemporaryKeys").mockImplementation(() => Promise.resolve());
 	vi.spyOn(spawnModule, "safeSpawn").mockImplementation((params: SafeSpawnParams) => {
 		capturedArgs = params.args;
 		capturedEnv = params.env;
@@ -126,7 +123,7 @@ describe("backup command", () => {
 		});
 
 		test("writes literal include paths to a raw file instead of passing the source path directly", async () => {
-			const literalDir = "/mnt/data/movies [1]";
+			const literalDir = "movies [1]";
 			let rawIncludeContent = "";
 			const { getArgs, hasFlag } = setup({
 				onSpawnCall: async (params) => {
@@ -151,12 +148,12 @@ describe("backup command", () => {
 			expect(hasFlag("--files-from-raw")).toBe(true);
 			expect(hasFlag("--files-from")).toBe(false);
 			expect(getArgs()).not.toContain("/mnt/data");
-			expect(rawIncludeContent).toBe(`${literalDir}\0`);
+			expect(rawIncludeContent).toBe(`${path.join("/mnt/data", literalDir)}\0`);
 		});
 
 		test("writes raw include paths containing line breaks as single entries", async () => {
-			const lineBreakDir = "/mnt/data/photos\n2026";
-			const carriageReturnDir = "/mnt/data/photos\r2025";
+			const lineBreakDir = "photos\n2026";
+			const carriageReturnDir = "photos\r2025";
 			let rawIncludeContent = "";
 			setup({
 				onSpawnCall: async (params) => {
@@ -178,7 +175,9 @@ describe("backup command", () => {
 				mockDeps,
 			);
 
-			expect(rawIncludeContent).toBe(`${lineBreakDir}\0${carriageReturnDir}\0`);
+			expect(rawIncludeContent).toBe(
+				`${path.join("/mnt/data", lineBreakDir)}\0${path.join("/mnt/data", carriageReturnDir)}\0`,
+			);
 		});
 
 		test("rejects unsupported characters before writing raw include files", async () => {
@@ -189,12 +188,35 @@ describe("backup command", () => {
 				"/mnt/data",
 				{
 					organizationId: "org-1",
-					includePaths: ["/mnt/data/safe\0/etc/passwd"],
+					includePaths: ["safe\0/etc/passwd"],
 				},
 				mockDeps,
 			);
 
-			expect(String(error.message)).toContain("includePaths contains an unsupported path character");
+			expect(String(error.message)).toContain("Include path contains an unsupported path character");
+			expect(getArgs()).toEqual([]);
+		});
+
+		test("rejects private sources and targets through intermediate symlinks before starting Restic", async ({
+			onTestFinished,
+		}) => {
+			const { getArgs } = setup();
+			const source = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "backup-source-")));
+			onTestFinished(() => fs.rm(source, { recursive: true, force: true }));
+			const temp = path.join(source, "tmp");
+			await fs.mkdir(temp);
+			await fs.symlink(source, path.join(source, "alias"), "dir");
+			vi.spyOn(os, "tmpdir").mockReturnValue(temp);
+
+			const options = { organizationId: "org-1" };
+			const includePaths = ["ordinary", "alias/tmp/zerobyte-restic-secrets-Ab1234/password"];
+
+			await expect(runBackup(config, path.join(source, "alias/tmp"), options, mockDeps)).rejects.toThrow(
+				"runtime secrets",
+			);
+			await expect(runBackup(config, source, { ...options, includePaths }, mockDeps)).rejects.toThrow(
+				"runtime secrets",
+			);
 			expect(getArgs()).toEqual([]);
 		});
 
@@ -440,6 +462,90 @@ describe("backup command", () => {
 			);
 
 			expect(progressUpdates).toHaveLength(0);
+		});
+	});
+
+	describe("temporary backup files", () => {
+		const options = {
+			organizationId: "org-1",
+			includePaths: ["a"],
+			exclude: ["*.tmp"],
+		};
+
+		const getFiles = (params: SafeSpawnParams) => [
+			params.args[params.args.indexOf("--files-from-raw") + 1]!,
+			params.args[params.args.indexOf("--exclude-file") + 1]!,
+			params.env!.RESTIC_PASSWORD_FILE!,
+		];
+
+		const expectRemoved = async (files: string[]) => {
+			expect(files).toHaveLength(3);
+			for (const file of files) {
+				await expect(fs.stat(path.dirname(file))).rejects.toMatchObject({ code: "ENOENT" });
+			}
+		};
+
+		test.each(["include.raw", "exclude.txt"])("cleans up the job directory when writing %s fails", async (name) => {
+			setup();
+			const writeFile = fs.writeFile;
+			let failedFile: string | undefined;
+			vi.spyOn(fs, "writeFile").mockImplementation(async (file, ...args) => {
+				if (typeof file === "string" && path.basename(file) === name) {
+					failedFile = file;
+					throw new Error("write failed");
+				}
+				return writeFile(file, ...args);
+			});
+
+			const error = await runBackupError(config, "/mnt/data", options, mockDeps);
+
+			expect(error.message).toBe("write failed");
+			await expect(fs.stat(path.dirname(failedFile!))).rejects.toMatchObject({ code: "ENOENT" });
+		});
+
+		test.each(["success", "spawn failure"])("removes the job directory after %s", async (outcome) => {
+			let files: string[] = [];
+			setup({
+				onSpawnCall: async (params) => {
+					files = getFiles(params);
+					await Promise.all(files.map((file) => fs.access(file)));
+					if (outcome === "spawn failure") throw new Error("spawn failed");
+				},
+			});
+
+			const result = runBackup(config, "/mnt/data", options, mockDeps);
+			if (outcome === "spawn failure") {
+				await expect(result).rejects.toThrow("spawn failed");
+			} else {
+				await expect(result).resolves.toMatchObject({ exitCode: 0 });
+			}
+			await expectRemoved(files);
+		});
+
+		test("waits for the interrupted process to close before removing its files", async () => {
+			const controller = new AbortController();
+			let files: string[] = [];
+			let filesAvailableAtExit = false;
+			setup({
+				onSpawnCall: async (params) => {
+					files = getFiles(params);
+					const aborted = new Promise<void>((resolve) => {
+						params.signal!.addEventListener("abort", () => resolve(), { once: true });
+					});
+					controller.abort();
+					await aborted;
+					await Promise.all(files.map((file) => fs.access(file)));
+					filesAvailableAtExit = true;
+				},
+			});
+
+			await expect(
+				Effect.runPromise(backup(config, "/mnt/data", options, mockDeps), {
+					signal: controller.signal,
+				}),
+			).rejects.toThrow();
+			expect(filesAvailableAtExit).toBe(true);
+			await expectRemoved(files);
 		});
 	});
 });

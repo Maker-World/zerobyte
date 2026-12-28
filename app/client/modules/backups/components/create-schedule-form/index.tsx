@@ -31,7 +31,7 @@ type Props = {
 export const CreateScheduleForm = ({ initialValues, formId, onSubmit, volume }: Props) => {
 	const { t } = useTranslation();
 	const initialFormValues = backupScheduleToFormValues(initialValues);
-	const defaultValues = initialFormValues ?? { compressionMode: null };
+	const defaultValues = initialFormValues ?? { compressionMode: null, retentionPolicy: {} };
 	const form = useForm<InternalFormValues>({
 		resolver: zodResolver(internalFormSchema, undefined, { raw: true }),
 		defaultValues,

@@ -68,3 +68,12 @@ describe("locales", () => {
 		expect(placeholders(chineseMessages.get(key) ?? "")).toEqual(placeholders(message));
 	});
 });
+
+describe("remote restores in Simplified Chinese", () => {
+	test("preserves the machine name in offline and destination messages", () => {
+		expect(translate("zh-CN", "restoreReasons.offline", { name: "NAS-1" })).toBe(
+			"NAS-1 已离线。请重新连接后刷新页面。",
+		);
+		expect(translate("zh-CN", "workflow.anotherFolderOnName", { name: "NAS-1" })).toBe("NAS-1 上的其他文件夹");
+	});
+});

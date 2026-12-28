@@ -1,40 +1,54 @@
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { Data, Effect } from "effect";
 import type { CompressionMode, RepositoryConfig } from "../schemas";
 import { type ResticBackupProgressDto, resticBackupOutputSchema, resticBackupProgressSchema } from "../restic-dto";
 import { addCommonArgs } from "../helpers/add-common-args";
+import { resolveBackupTargets } from "../backup-selection";
 import { buildEnv } from "../helpers/build-env";
 import { buildRepoUrl } from "../helpers/build-repo-url";
 import { cleanupTemporaryKeys } from "../helpers/cleanup-temporary-keys";
 import { validateCustomResticParams } from "../helpers/validate-custom-params";
 import { createResticError, isResticError } from "../error";
+import type { SafeSpawnParamsLines, SpawnResult } from "../../node/spawn";
 import { logger, safeSpawn } from "../../node";
 import type { ResticDeps } from "../types";
-import { hasPathListSeparator, toMessage } from "../../utils";
+import { toMessage } from "../../utils";
 
 class ResticBackupCommandError extends Data.TaggedError("ResticBackupCommandError")<{
 	cause: unknown;
 	message: string;
 }> {}
 
-const validateEntries = (entries: string[]) => {
-	for (const entry of entries) {
-		if (hasPathListSeparator(entry, "raw")) {
-			throw new Error("includePaths contains an unsupported path character");
-		}
-	}
-};
+const backupError = (cause: unknown) =>
+	isResticError(cause) ? cause : new ResticBackupCommandError({ cause, message: toMessage(cause) });
+
+const writeSelectionFile = (file: string, contents: string) =>
+	Effect.tryPromise({ try: () => fs.writeFile(file, contents, { mode: 0o600 }), catch: backupError }).pipe(
+		Effect.uninterruptible,
+	);
+
+const spawnBackup = (params: SafeSpawnParamsLines) =>
+	Effect.callback<SpawnResult, ReturnType<typeof backupError>>((resume, signal) => {
+		const run = async () =>
+			safeSpawn({ ...params, signal: params.signal ? AbortSignal.any([params.signal, signal]) : signal });
+		const completion = run().then(
+			(result) => resume(Effect.succeed(result)),
+			(error) => resume(Effect.fail(backupError(error))),
+		);
+		return Effect.promise(() => completion);
+	});
 
 export const backup = (
 	config: RepositoryConfig,
-	source: string,
+	sourcePath: string,
 	options: {
 		organizationId: string;
 		exclude?: string[];
 		excludeIfPresent?: string[];
-		includePaths?: string[];
+		containmentRootPath?: string;
+		includePaths?: string[] | null;
+		includePatterns?: string[] | null;
 		tags?: string[];
 		oneFileSystem?: boolean;
 		compressionMode?: CompressionMode;
@@ -44,9 +58,9 @@ export const backup = (
 	},
 	deps: ResticDeps,
 ) => {
-	return Effect.tryPromise({
-		try: async () => {
-			const repoUrl = buildRepoUrl(config);
+	return Effect.scoped(
+		Effect.gen(function* () {
+			const repoUrl = yield* Effect.try({ try: () => buildRepoUrl(config), catch: backupError });
 
 			const args: string[] = ["--repo", repoUrl, "backup", "--compression", options.compressionMode ?? "auto"];
 
@@ -64,32 +78,19 @@ export const backup = (
 				}
 			}
 
-			let rawIncludeFile: string | null = null;
-			const usesSourceArg = !options.includePaths?.length;
+			const { source, targets, mandatoryExclude } = yield* Effect.tryPromise({
+				try: (signal) =>
+					resolveBackupTargets(
+						options,
+						sourcePath,
+						options.containmentRootPath,
+						options.signal ? AbortSignal.any([options.signal, signal]) : signal,
+					),
+				catch: backupError,
+			});
 
-			if (options.includePaths?.length) {
-				validateEntries(options.includePaths);
-
-				const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "zerobyte-restic-include-raw-"));
-				rawIncludeFile = path.join(tmp, "include.raw");
-
-				await fs.writeFile(rawIncludeFile, Buffer.from(`${options.includePaths.join("\0")}\0`, "utf-8"));
-
-				args.push("--files-from-raw", rawIncludeFile);
-			}
-
-			for (const exclude of deps.defaultExcludes) {
-				args.push("--exclude", exclude);
-			}
-
-			let excludeFile: string | null = null;
-			if (options.exclude?.length) {
-				const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "zerobyte-restic-exclude-"));
-				excludeFile = path.join(tmp, "exclude.txt");
-
-				await fs.writeFile(excludeFile, options.exclude.join("\n"), "utf-8");
-
-				args.push("--exclude-file", excludeFile);
+			for (const pattern of deps.defaultExcludes) {
+				args.push("--exclude", pattern);
 			}
 
 			if (options.excludeIfPresent?.length) {
@@ -101,7 +102,7 @@ export const backup = (
 			if (options.customResticParams?.length) {
 				const validationError = validateCustomResticParams(options.customResticParams);
 				if (validationError) {
-					throw new Error(`Invalid customResticParams: ${validationError}`);
+					return yield* Effect.fail(backupError(new Error(`Invalid customResticParams: ${validationError}`)));
 				}
 				for (const param of options.customResticParams) {
 					const tokens = param.trim().split(/\s+/).filter(Boolean);
@@ -109,10 +110,25 @@ export const backup = (
 				}
 			}
 
-			const env = await buildEnv(config, options.organizationId, deps);
+			const env = yield* Effect.acquireRelease(
+				Effect.tryPromise({ try: () => buildEnv(config, options.organizationId, deps), catch: backupError }),
+				(env) => Effect.promise(() => cleanupTemporaryKeys(env, deps)),
+			);
+
+			const jobDir = env._RUNTIME_SECRETS_DIR!;
+			if (targets.length > 0) {
+				const includeFile = path.join(jobDir, "include.raw");
+				yield* writeSelectionFile(includeFile, `${targets.join("\0")}\0`);
+				args.push("--files-from-raw", includeFile);
+			}
+
+			const excludeFile = path.join(jobDir, "exclude.txt");
+			yield* writeSelectionFile(excludeFile, [...(options.exclude ?? []), mandatoryExclude].join("\n"));
+			args.push("--exclude-file", excludeFile);
+
 			addCommonArgs(args, env, config);
 
-			if (usesSourceArg) {
+			if (targets.length === 0) {
 				args.push("--", source);
 			}
 
@@ -120,7 +136,7 @@ export const backup = (
 			const resticProgressFps = process.env.RESTIC_PROGRESS_FPS ?? "1";
 
 			logger.debug(`Executing: restic ${args.join(" ")}`);
-			const res = await safeSpawn({
+			const res = yield* spawnBackup({
 				command: deps.resticCommand ?? "restic",
 				args,
 				env: { ...env, RESTIC_PROGRESS_FPS: resticProgressFps },
@@ -159,14 +175,6 @@ export const backup = (
 			const stderrDetails = stderrLines.length > 0 ? stderrLines.join("\n") : null;
 			const warningDetails = res.exitCode === 0 ? null : stderrDetails;
 
-			if (rawIncludeFile) {
-				await fs.unlink(rawIncludeFile).catch(() => {});
-			}
-			if (excludeFile) {
-				await fs.unlink(excludeFile).catch(() => {});
-			}
-			await cleanupTemporaryKeys(env, deps);
-
 			if (options.signal?.aborted) {
 				logger.warn("Restic backup was aborted by signal.");
 				return { result: null, exitCode: res.exitCode, warningDetails: "Backup was stopped by the user" };
@@ -180,7 +188,7 @@ export const backup = (
 				logger.error(`Restic backup failed: ${res.error}`);
 				logger.error(`Command executed: restic ${args.join(" ")}`);
 
-				throw createResticError(res.exitCode, stderrDetails || res.stderr || res.error);
+				return yield* Effect.fail(createResticError(res.exitCode, stderrDetails || res.stderr || res.error));
 			}
 
 			const lastLine = res.summary.trim();
@@ -209,16 +217,6 @@ export const backup = (
 				exitCode: res.exitCode,
 				warningDetails,
 			};
-		},
-		catch: (error) => {
-			if (isResticError(error)) {
-				return error;
-			}
-
-			return new ResticBackupCommandError({
-				cause: error,
-				message: toMessage(error),
-			});
-		},
-	});
+		}),
+	);
 };

@@ -12,7 +12,12 @@ const executeMountCommand = async (
 	const effectiveArgs = options?.verbose && shouldBeVerbose && !hasVerboseFlag ? ["-v", ...args] : args;
 
 	logger.debug(`Executing ${command} ${effectiveArgs.join(" ")}`);
-	const result = await safeExec({ command, args: effectiveArgs, input: options?.input, timeout: 10000 });
+	const result = await safeExec({
+		command,
+		args: effectiveArgs,
+		input: options?.input,
+		timeout: 10000,
+	});
 	const stdout = result.stdout.toString().trim();
 	const stderr = result.stderr.toString().trim();
 

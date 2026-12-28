@@ -1,3 +1,4 @@
+import { isAgentRepository } from "@zerobyte/contracts/backup-context";
 import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Copy, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -127,6 +128,7 @@ export const ScheduleMirrorsConfig = ({ scheduleShortId, primaryRepositoryId, re
 		setAssignments(null);
 	};
 
+	const primary = repositories.find((repo) => repo.shortId === primaryRepositoryId);
 	const selectableRepositories = repositories.filter((repository) => {
 		if (repository.shortId === primaryRepositoryId) return false;
 		if (assignments.has(repository.shortId)) return false;
@@ -150,6 +152,13 @@ export const ScheduleMirrorsConfig = ({ scheduleShortId, primaryRepositoryId, re
 						<CardDescription className="hidden @md:block mt-1">
 							{t("backups.scheduleMirrorsConfig.configureSecondaryRepositoriesWhere")}
 						</CardDescription>
+						{primary && isAgentRepository(primary) && (
+							<CardDescription className="mt-1">
+								{t("workflow.copiesRunOn", {
+									machine: primary.agentName ?? t("workflow.theSourceMachine"),
+								})}
+							</CardDescription>
+						)}
 					</div>
 					{showAddMirrorButton && (
 						<Button variant="outline" size="sm" onClick={() => setIsAddingNew(true)}>

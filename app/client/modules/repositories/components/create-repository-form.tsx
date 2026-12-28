@@ -1,3 +1,4 @@
+import { translateForDocument } from "~/client/lib/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -51,12 +52,16 @@ import { useTranslation } from "~/client/lib/i18n";
 const formBaseFields = {
 	name: z.string().min(2).max(32),
 	compressionMode: z.enum(COMPRESSION_MODES).optional(),
+	agentId: z.string().optional(),
 	autoCheckEnabled: z.boolean().default(true),
 };
 
 export const formSchema = z
 	.discriminatedUnion("backend", [
-		localRepositoryConfigSchema.extend(formBaseFields),
+		localRepositoryConfigSchema.extend({
+			...formBaseFields,
+			path: z.string().min(1, { error: () => translateForDocument("workflow.chooseARepositoryDirectory") }),
+		}),
 		s3RepositoryConfigSchema.extend(formBaseFields),
 		r2RepositoryConfigSchema.extend(formBaseFields),
 		gcsRepositoryConfigSchema.extend(formBaseFields),
@@ -69,7 +74,7 @@ export const formSchema = z
 		if (value.backend === "sftp" && !value.skipHostKeyCheck && !value.knownHosts?.trim()) {
 			ctx.addIssue({
 				code: "custom",
-				message: "Known hosts are required unless host key verification is skipped",
+				error: () => translateForDocument("workflow.knownHostsAreRequiredUnlessHost"),
 				path: ["knownHosts"],
 			});
 		}
@@ -84,6 +89,7 @@ type Props = {
 	formId?: string;
 	loading?: boolean;
 	className?: string;
+	agentName?: string | null;
 };
 
 const defaultValuesForType = (repoBase: string) => ({
@@ -110,6 +116,7 @@ export const CreateRepositoryForm = ({
 	formId,
 	loading,
 	className,
+	agentName,
 }: Props) => {
 	const { t } = useTranslation();
 	const formDefaultValues = initialValues ?? { autoCheckEnabled: true };
@@ -133,7 +140,6 @@ export const CreateRepositoryForm = ({
 	const backend = useWatch({ control: form.control, name: "backend" });
 	const isExisting = useWatch({ control: form.control, name: "isExistingRepository" });
 	const exactPath = mode === "update" || isExisting === true;
-
 	const [passwordMode, setPasswordMode] = useState<"default" | "custom">(
 		initialValues?.customPassword ? "custom" : "default",
 	);
@@ -188,7 +194,6 @@ export const CreateRepositoryForm = ({
 									const resetValues = {
 										name: currentValues.name,
 										isExistingRepository: currentValues.isExistingRepository,
-										customPassword: currentValues.customPassword,
 										autoCheckEnabled,
 										...backendDefaultValues,
 									};
@@ -243,7 +248,15 @@ export const CreateRepositoryForm = ({
 						</FormItem>
 					)}
 				/>
-
+				{backend === "local" && (
+					<LocalRepositoryForm
+						form={form}
+						exactPath={exactPath}
+						mode={mode}
+						agentName={agentName}
+						repositoryBase={constants.REPOSITORY_BASE}
+					/>
+				)}
 				<FormField
 					control={form.control}
 					name="compressionMode"
@@ -397,7 +410,6 @@ export const CreateRepositoryForm = ({
 					</>
 				)}
 
-				{backend === "local" && <LocalRepositoryForm form={form} exactPath={exactPath} />}
 				{backend === "s3" && <S3RepositoryForm form={form} />}
 				{backend === "r2" && <R2RepositoryForm form={form} />}
 				{backend === "gcs" && <GCSRepositoryForm form={form} />}

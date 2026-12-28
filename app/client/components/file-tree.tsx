@@ -453,7 +453,7 @@ const Folder = memo(
 						aria-label={
 							collapsed ? t("components.fileTree.expandFolder") : t("components.fileTree.collapseFolder")
 						}
-						title={`${collapsed ? "Expand" : "Collapse"} ${name}`}
+						title={`${collapsed ? t("workflow.expand") : t("workflow.collapse")} ${name}`}
 						aria-expanded={!collapsed}
 						aria-busy={loading}
 						aria-disabled={loading}
@@ -642,7 +642,7 @@ function buildFileList(files: FileEntry[], foldersOnly = false): Node[] {
 			fileMap.set(file.path, {
 				kind: isFile ? "file" : "folder",
 				id: fileMap.size,
-				name,
+				name: file.name || name,
 				fullPath: file.path,
 				depth,
 				size: file.size,

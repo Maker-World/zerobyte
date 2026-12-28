@@ -339,6 +339,7 @@ export const repositoriesTable = sqliteTable(
 		downloadLimitValue: real("download_limit_value").notNull().default(1),
 		downloadLimitUnit: text("download_limit_unit").$type<BandwidthUnit>().notNull().default("Mbps"),
 		autoCheckEnabled: int("auto_check_enabled", { mode: "boolean" }).notNull().default(true),
+		agentId: text("agent_id").notNull().default(LOCAL_AGENT_ID),
 		createdAt: int("created_at", { mode: "number" })
 			.notNull()
 			.default(sql`(unixepoch() * 1000)`),
@@ -351,6 +352,7 @@ export const repositoriesTable = sqliteTable(
 	},
 	(table) => [
 		uniqueIndex("repositories_table_org_provisioning_id_uidx").on(table.organizationId, table.provisioningId),
+		index("repositories_table_agent_id_idx").on(table.agentId),
 	],
 );
 export type Repository = typeof repositoriesTable.$inferSelect;
@@ -497,6 +499,7 @@ export const backupSchedulesTable = sqliteTable(
 		compressionMode: text("compression_mode").$type<CompressionMode | null>(),
 		backupWebhooks: text("backup_webhooks", { mode: "json" }).$type<BackupWebhooks | null>(),
 		sortOrder: int("sort_order", { mode: "number" }).notNull().default(0),
+		timingRevision: int("timing_revision").notNull().default(0),
 		failureRetryCount: int("failure_retry_count").notNull().default(0),
 		maxRetries: int("max_retries").notNull().default(2),
 		retryDelay: int("retry_delay").notNull().default(900000),
